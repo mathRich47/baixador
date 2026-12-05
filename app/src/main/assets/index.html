@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baixar vídeo e áudio</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, Arial, sans-serif; background: #eef1f5; color: #111; }
+  main { max-width: 640px; margin: 0 auto; padding: 40px 18px; }
+  h1 { font-size: 1.9rem; margin: 0 0 22px; }
+  form { display: flex; flex-direction: column; gap: 12px; }
+  input, select, button { font: inherit; padding: 12px 14px; border: 2px solid #111; background: #fff; border-radius: 0; }
+  .row { display: flex; gap: 12px; }
+  select { flex: 1; }
+  button { background: #2b3bff; color: #fff; font-weight: 600; }
+  button:disabled { background: #aaa; border-color: #888; }
+  #result { margin-top: 26px; border: 2px solid #111; background: #fff; padding: 16px; display: none; }
+  #result img { width: 100%; max-height: 240px; object-fit: cover; margin-bottom: 12px; }
+  #title { font-weight: 600; margin: 0 0 8px; word-break: break-word; }
+  #msg { margin: 0; word-break: break-word; }
+  #msg.err { color: #c4260f; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Baixar vídeo ou áudio</h1>
+  <form id="form">
+    <input id="url" type="url" placeholder="Cole o link aqui" required autocomplete="off">
+    <div class="row">
+      <select id="format">
+        <option value="mp4">MP4 (vídeo)</option>
+        <option value="mp3">MP3 (áudio)</option>
+      </select>
+      <button id="btn" type="submit">Baixar</button>
+    </div>
+  </form>
+
+  <div id="result">
+    <img id="thumb" alt="" referrerpolicy="no-referrer" style="display:none">
+    <p id="title"></p>
+    <p id="msg"></p>
+  </div>
+</main>
+
+<script>
+const form = document.getElementById("form");
+const btn = document.getElementById("btn");
+const result = document.getElementById("result");
+const thumb = document.getElementById("thumb");
+const titleEl = document.getElementById("title");
+const msg = document.getElementById("msg");
+let timer = null;
+
+function show(text, isError) {
+  result.style.display = "block";
+  msg.textContent = text;
+  msg.className = isError ? "err" : "";
+}
+
+function poll(id) {
+  try {
+    const j = JSON.parse(Android.status(id));
+    if (j.title) titleEl.textContent = j.title;
+    if (j.thumbnail) { thumb.src = j.thumbnail; thumb.style.display = "block"; }
+    if (j.status === "done") {
+      show("Pronto. Salvo na pasta Downloads: " + j.filename, false);
+      btn.disabled = false;
+      return;
+    }
+    if (j.status === "error") {
+      show(j.error, true);
+      btn.disabled = false;
+      return;
+    }
+    timer = setTimeout(() => poll(id), 1500);
+  } catch (e) {
+    show("Erro: " + e.message, true);
+    btn.disabled = false;
+  }
+}
+
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  clearTimeout(timer);
+  btn.disabled = true;
+  thumb.style.display = "none";
+  titleEl.textContent = "";
+  show("Baixando… (na primeira vez pode demorar mais)", false);
+  try {
+    const id = Android.start(document.getElementById("url").value, document.getElementById("format").value);
+    if (!id) throw new Error("Link inválido.");
+    poll(id);
+  } catch (err) {
+    show(err.message, true);
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
