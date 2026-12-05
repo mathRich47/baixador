@@ -2,100 +2,543 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Baixar vídeo e áudio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Baixador</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, Arial, sans-serif; background: #eef1f5; color: #111; }
-  main { max-width: 640px; margin: 0 auto; padding: 40px 18px; }
-  h1 { font-size: 1.9rem; margin: 0 0 22px; }
-  form { display: flex; flex-direction: column; gap: 12px; }
-  input, select, button { font: inherit; padding: 12px 14px; border: 2px solid #111; background: #fff; border-radius: 0; }
-  .row { display: flex; gap: 12px; }
-  select { flex: 1; }
-  button { background: #2b3bff; color: #fff; font-weight: 600; }
-  button:disabled { background: #aaa; border-color: #888; }
-  #result { margin-top: 26px; border: 2px solid #111; background: #fff; padding: 16px; display: none; }
-  #result img { width: 100%; max-height: 240px; object-fit: cover; margin-bottom: 12px; }
-  #title { font-weight: 600; margin: 0 0 8px; word-break: break-word; }
-  #msg { margin: 0; word-break: break-word; }
-  #msg.err { color: #c4260f; }
+:root {
+  --bg: #0B0D12; --surface: #141821; --surface2: #1B2030; --line: #272D40;
+  --text: #F3F5FA; --muted: #8F98AD; --accent: #7C5CFF; --accent2: #22D3EE;
+  --ok: #34D399; --err: #FB7185; --radius: 18px;
+  --grad: linear-gradient(135deg, #7C5CFF 0%, #4F7CFF 55%, #22D3EE 100%);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; }
+body { display: flex; flex-direction: column; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+.scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.wrap { max-width: 560px; margin: 0 auto; padding: 22px 18px 28px; }
+
+header { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; }
+.logo { width: 36px; height: 36px; border-radius: 11px; background: var(--grad);
+  display: grid; place-items: center; color: #fff; }
+.logo svg { width: 20px; height: 20px; stroke-width: 2.4; }
+header b { font-size: 1.15rem; letter-spacing: .2px; }
+
+h1 { font-size: 1.95rem; line-height: 1.12; margin: 0 0 10px; letter-spacing: -.5px; }
+.grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sub { color: var(--muted); margin: 0 0 22px; line-height: 1.45; }
+
+.view { display: none; }
+.view.active { display: block; }
+
+.banner { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; margin-bottom: 12px;
+  background: rgba(124,92,255,.12); border: 1px solid rgba(124,92,255,.4); border-radius: 14px; }
+.banner[hidden] { display: none; }
+.banner .bi { color: var(--accent); }
+.bt { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: .8rem; color: var(--muted); }
+.bt b { color: var(--text); font-size: .88rem; }
+.bt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini { padding: 8px 14px; border-radius: 10px; background: var(--accent); font-weight: 600; font-size: .85rem; }
+
+.field { display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1.5px solid var(--line);
+  border-radius: 16px; padding: 6px 6px 6px 16px; transition: border-color .15s, box-shadow .15s; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(124,92,255,.18); }
+.field input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text);
+  font: inherit; font-size: 1rem; padding: 12px 0; }
+.field input::placeholder { color: #5E667B; }
+.icon-btn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); flex: none; }
+.icon-btn:active { background: var(--surface2); }
+.icon-btn[hidden], .chip[hidden] { display: none; }
+.icon-btn svg { width: 18px; height: 18px; }
+.chip { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 12px;
+  background: var(--surface2); font-weight: 600; font-size: .9rem; flex: none; }
+.chip svg { width: 17px; height: 17px; }
+.ferr { color: var(--err); font-size: .85rem; margin: 8px 4px 0; min-height: 0; }
+.ferr:empty { display: none; }
+
+.label { color: var(--muted); font-size: .78rem; font-weight: 600; margin: 20px 2px 8px; text-transform: uppercase; letter-spacing: .8px; }
+.seg { display: flex; padding: 4px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; gap: 4px; }
+.seg button { flex: 1; padding: 11px 8px; border-radius: 10px; color: var(--muted); font-weight: 600;
+  display: flex; align-items: center; justify-content: center; gap: 8px; }
+.seg button svg { width: 18px; height: 18px; }
+.seg button.on { background: var(--surface2); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { padding: 9px 15px; border-radius: 999px; background: var(--surface); border: 1.5px solid var(--line);
+  color: var(--muted); font-weight: 600; font-size: .88rem; }
+.chips button.on { color: #fff; border-color: transparent; background: var(--grad); }
+.locked button { opacity: .5; pointer-events: none; }
+
+.primary { width: 100%; margin-top: 24px; padding: 16px; border-radius: 16px; background: var(--grad);
+  font-weight: 700; font-size: 1.05rem; display: flex; align-items: center; justify-content: center; gap: 10px;
+  box-shadow: 0 10px 28px -10px rgba(124,92,255,.7); transition: transform .1s, opacity .15s; }
+.primary:active { transform: scale(.985); }
+.primary:disabled { opacity: .55; box-shadow: none; }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.35);
+  border-top-color: #fff; animation: rot .8s linear infinite; }
+@keyframes rot { to { transform: rotate(360deg); } }
+
+.card { margin-top: 22px; background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.card[hidden] { display: none; }
+.cthumb { position: relative; aspect-ratio: 16 / 9; background: var(--surface2); display: grid; place-items: center; color: #3C4560; }
+.cthumb svg { width: 44px; height: 44px; stroke-width: 1.6; }
+.cthumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cthumb img[hidden] { display: none; }
+.cbody { padding: 16px; }
+.ctitle { font-weight: 700; line-height: 1.3; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cstatus { margin-top: 8px; font-size: .9rem; color: var(--muted); display: flex; align-items: center; gap: 8px; line-height: 1.35; }
+.cstatus svg { width: 20px; height: 20px; flex: none; }
+.cstatus.ok { color: var(--ok); } .cstatus.err { color: var(--err); }
+.bar { height: 8px; border-radius: 99px; background: var(--surface2); margin-top: 14px; overflow: hidden; position: relative; }
+.bar[hidden] { display: none; }
+.fill { height: 100%; width: 0; border-radius: 99px; background: var(--grad); transition: width .35s ease; }
+.bar.indet .fill { position: absolute; width: 38%; animation: slide 1.3s ease-in-out infinite; transition: none; }
+@keyframes slide { from { left: -40%; } to { left: 102%; } }
+.cactions { display: flex; gap: 10px; margin-top: 16px; }
+.cactions[hidden] { display: none; }
+.cactions button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 13px 10px; border-radius: 13px; background: var(--surface2); font-weight: 600; }
+.cactions button.main { background: var(--grad); }
+.cactions button svg { width: 18px; height: 18px; }
+
+h2 { font-size: 1.5rem; margin: 0 0 18px; letter-spacing: -.3px; }
+.item { display: flex; align-items: center; gap: 12px; padding: 10px; margin-bottom: 10px; background: var(--surface);
+  border: 1.5px solid var(--line); border-radius: 16px; }
+.item:active { background: var(--surface2); }
+.item.gone { opacity: .55; }
+.ithumb { position: relative; width: 84px; height: 52px; border-radius: 10px; overflow: hidden; background: var(--surface2);
+  display: grid; place-items: center; color: #4A5370; flex: none; }
+.ithumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.iinfo { flex: 1; min-width: 0; }
+.it { font-weight: 600; font-size: .92rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+.im { color: var(--muted); font-size: .76rem; margin-top: 4px; }
+.iacts { display: flex; flex: none; }
+.empty { text-align: center; color: var(--muted); padding: 60px 20px; }
+.empty[hidden] { display: none; }
+.empty svg { width: 54px; height: 54px; margin: 0 auto 14px; stroke-width: 1.4; color: #3C4560; }
+.empty b { display: block; color: var(--text); margin-bottom: 6px; font-size: 1.05rem; }
+
+nav { display: flex; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); }
+nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px; color: var(--muted);
+  font-size: .72rem; font-weight: 600; border-radius: 12px; }
+nav button.on { color: var(--accent2); }
+
+.toast { position: fixed; left: 50%; bottom: 84px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  background: #2A3045; color: var(--text); padding: 11px 18px; border-radius: 999px; font-size: .88rem; max-width: 88%;
+  text-align: center; transition: opacity .2s, transform .2s; z-index: 30; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.sheet { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
+.sheet[hidden] { display: none; }
+.sheet-bg { position: absolute; inset: 0; background: rgba(0,0,0,.6); }
+.sheet-box { position: relative; width: 100%; max-width: 560px; background: var(--surface); border-radius: 22px 22px 0 0;
+  padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); border: 1px solid var(--line); }
+.sheet-box h3 { margin: 0 0 6px; font-size: 1.1rem; }
+.sheet-box p { margin: 0 0 18px; color: var(--muted); font-size: .9rem; line-height: 1.4; word-break: break-word; }
+.sheet-box button { width: 100%; padding: 14px; border-radius: 13px; background: var(--surface2); font-weight: 600; margin-top: 8px; }
+.sheet-box button.danger { background: rgba(251,113,133,.14); color: var(--err); }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin, .bar.indet .fill { animation: none; }
+  .bar.indet .fill { left: 0; width: 60%; }
+}
 </style>
 </head>
 <body>
-<main>
-  <h1>Baixar vídeo ou áudio</h1>
-  <form id="form">
-    <input id="url" type="url" placeholder="Cole o link aqui" required autocomplete="off">
-    <div class="row">
-      <select id="format">
-        <option value="mp4">MP4 (vídeo)</option>
-        <option value="mp3">MP3 (áudio)</option>
-      </select>
-      <button id="btn" type="submit">Baixar</button>
-    </div>
-  </form>
+<div class="scroll">
+  <div class="wrap">
+    <header>
+      <div class="logo" data-ic="download"></div>
+      <b>Baixador</b>
+    </header>
 
-  <div id="result">
-    <img id="thumb" alt="" referrerpolicy="no-referrer" style="display:none">
-    <p id="title"></p>
-    <p id="msg"></p>
+    <section id="view-dl" class="view active">
+      <h1>Cole o link,<br><span class="grad">baixe em segundos.</span></h1>
+      <p class="sub">Vídeo em MP4 ou áudio em MP3, direto na pasta Downloads.</p>
+
+      <div id="clipBanner" class="banner" hidden>
+        <span class="bi" data-ic="link"></span>
+        <div class="bt"><b>Link copiado</b><span id="clipHost"></span></div>
+        <button id="clipUse" class="mini" type="button">Usar</button>
+        <button id="clipX" class="icon-btn" type="button" aria-label="Dispensar"><span data-ic="x"></span></button>
+      </div>
+
+      <div class="field">
+        <input id="url" type="url" inputmode="url" placeholder="Cole o link do vídeo" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button id="clear" class="icon-btn" type="button" aria-label="Limpar" hidden><span data-ic="x"></span></button>
+        <button id="paste" class="chip" type="button"><span data-ic="clipboard"></span>Colar</button>
+      </div>
+      <div id="fieldErr" class="ferr"></div>
+
+      <div class="label">Formato</div>
+      <div id="fmtSeg" class="seg">
+        <button type="button" data-f="mp4" class="on"><span data-ic="film"></span>Vídeo MP4</button>
+        <button type="button" data-f="mp3"><span data-ic="music"></span>Áudio MP3</button>
+      </div>
+
+      <div class="label">Qualidade</div>
+      <div id="qChips" class="chips"></div>
+
+      <button id="go" class="primary" type="button"><span id="goIc" data-ic="download"></span><span id="goTx">Baixar</span></button>
+
+      <div id="card" class="card" hidden>
+        <div class="cthumb"><span id="cPh" data-ic="film"></span><img id="cThumb" alt="" referrerpolicy="no-referrer" hidden></div>
+        <div class="cbody">
+          <div id="cTitle" class="ctitle">Preparando…</div>
+          <div id="cStatus" class="cstatus"></div>
+          <div id="cBar" class="bar indet"><div id="cFill" class="fill"></div></div>
+          <div id="cActions" class="cactions" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-hist" class="view">
+      <h2>Histórico</h2>
+      <div id="hList"></div>
+      <div id="hEmpty" class="empty" hidden>
+        <span data-ic="clock"></span>
+        <b>Nenhum download ainda</b>
+        Os vídeos e áudios que você baixar vão aparecer aqui.
+      </div>
+    </section>
   </div>
-</main>
+</div>
+
+<nav>
+  <button id="tab-dl" class="on" type="button"><span data-ic="download"></span>Baixar</button>
+  <button id="tab-hist" type="button"><span data-ic="clock"></span>Histórico</button>
+</nav>
+
+<div id="toast" class="toast"></div>
+
+<div id="sheet" class="sheet" hidden>
+  <div id="sheetBg" class="sheet-bg"></div>
+  <div class="sheet-box">
+    <h3 id="sTitle"></h3>
+    <p id="sText"></p>
+    <div id="sBtns"></div>
+  </div>
+</div>
 
 <script>
-const form = document.getElementById("form");
-const btn = document.getElementById("btn");
-const result = document.getElementById("result");
-const thumb = document.getElementById("thumb");
-const titleEl = document.getElementById("title");
-const msg = document.getElementById("msg");
-let timer = null;
-
-function show(text, isError) {
-  result.style.display = "block";
-  msg.textContent = text;
-  msg.className = isError ? "err" : "";
-}
-
-function poll(id) {
-  try {
-    const j = JSON.parse(Android.status(id));
-    if (j.title) titleEl.textContent = j.title;
-    if (j.thumbnail) { thumb.src = j.thumbnail; thumb.style.display = "block"; }
-    if (j.status === "done") {
-      show("Pronto. Salvo na pasta Downloads: " + j.filename, false);
-      btn.disabled = false;
-      return;
-    }
-    if (j.status === "error") {
-      show(j.error, true);
-      btn.disabled = false;
-      return;
-    }
-    timer = setTimeout(() => poll(id), 1500);
-  } catch (e) {
-    show("Erro: " + e.message, true);
-    btn.disabled = false;
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const ICONS = {
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+    clipboard: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+    trash: '<path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="m19 6-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+    open: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/>',
+    retry: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/>'
+  };
+  const ic = (n) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[n] || '') + '</svg>';
+  function fillIcons(root) {
+    root.querySelectorAll("[data-ic]").forEach((e) => { e.innerHTML = ic(e.dataset.ic); });
   }
-}
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function iconBtn(name, label, onClick) {
+    const b = el("button", "icon-btn");
+    b.type = "button";
+    b.setAttribute("aria-label", label);
+    b.innerHTML = ic(name);
+    b.addEventListener("click", (ev) => { ev.stopPropagation(); onClick(); });
+    return b;
+  }
 
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
-  clearTimeout(timer);
-  btn.disabled = true;
-  thumb.style.display = "none";
-  titleEl.textContent = "";
-  show("Baixando… (na primeira vez pode demorar mais)", false);
-  try {
-    const id = Android.start(document.getElementById("url").value, document.getElementById("format").value);
-    if (!id) throw new Error("Link inválido.");
+  const hasBridge = typeof Android !== "undefined";
+  const QUALS = {
+    mp4: [["best", "Melhor"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"]],
+    mp3: [["320", "320 kbps"], ["192", "192 kbps"], ["128", "128 kbps"]]
+  };
+  let fmt = "mp4";
+  const qual = { mp4: "best", mp3: "192" };
+  let busy = false, timer = null, lastClip = "", pendingClip = "", tab = "dl";
+
+  const urlInput = $("url");
+
+  function extractUrl(text) {
+    const m = (text || "").match(/https?:\/\/[^\s<>"']+/i);
+    return m ? m[0] : "";
+  }
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => t.classList.remove("show"), 2400);
+  }
+  function fmtSize(b) {
+    if (!b) return "—";
+    if (b >= 1073741824) return (b / 1073741824).toFixed(2).replace(".", ",") + " GB";
+    if (b >= 1048576) return (b / 1048576).toFixed(1).replace(".", ",") + " MB";
+    return Math.max(1, Math.round(b / 1024)) + " KB";
+  }
+  function fmtDate(ts) {
+    const d = new Date(ts);
+    return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function setUrl(v) {
+    urlInput.value = v;
+    $("clear").hidden = !v;
+    $("fieldErr").textContent = "";
+  }
+  function renderChips() {
+    const box = $("qChips");
+    box.textContent = "";
+    QUALS[fmt].forEach(([v, label]) => {
+      const b = el("button", qual[fmt] === v ? "on" : "", label);
+      b.type = "button";
+      b.addEventListener("click", () => { qual[fmt] = v; renderChips(); });
+      box.appendChild(b);
+    });
+  }
+  function setFormat(f) {
+    fmt = f;
+    document.querySelectorAll("#fmtSeg button").forEach((b) => b.classList.toggle("on", b.dataset.f === f));
+    $("cPh").innerHTML = ic(f === "mp3" ? "music" : "film");
+    renderChips();
+  }
+  function setBusy(b) {
+    busy = b;
+    $("go").disabled = b;
+    $("goIc").innerHTML = b ? '<span class="spin"></span>' : ic("download");
+    $("goTx").textContent = b ? "Baixando…" : "Baixar";
+    $("fmtSeg").classList.toggle("locked", b);
+    $("qChips").classList.toggle("locked", b);
+  }
+
+  function setThumb(url) {
+    const t = $("cThumb");
+    if (url) { t.src = url; t.hidden = false; t.onerror = () => { t.hidden = true; }; }
+    else { t.hidden = true; }
+  }
+  function setStatus(text, kind, icon) {
+    const s = $("cStatus");
+    s.className = "cstatus" + (kind ? " " + kind : "");
+    s.innerHTML = (icon ? ic(icon) : "");
+    s.appendChild(el("span", "", text));
+  }
+  function setActions(buttons) {
+    const box = $("cActions");
+    box.textContent = "";
+    buttons.forEach(([label, icon, main, fn]) => {
+      const b = el("button", main ? "main" : "");
+      b.type = "button";
+      b.innerHTML = ic(icon);
+      b.appendChild(el("span", "", label));
+      b.addEventListener("click", fn);
+      box.appendChild(b);
+    });
+    box.hidden = buttons.length === 0;
+  }
+
+  function startDownload() {
+    const u = extractUrl(urlInput.value);
+    if (!u) {
+      $("fieldErr").textContent = "Link inválido. Cole um endereço que comece com http:// ou https://.";
+      return;
+    }
+    if (!hasBridge) {
+      $("fieldErr").textContent = "Abra este app pelo aplicativo Baixador no celular.";
+      return;
+    }
+    $("fieldErr").textContent = "";
+    clearTimeout(timer);
+    setBusy(true);
+    $("card").hidden = false;
+    setThumb("");
+    $("cTitle").textContent = "Preparando…";
+    $("cBar").hidden = false;
+    $("cBar").classList.add("indet");
+    $("cFill").style.width = "";
+    setActions([]);
+    setStatus("Buscando informações…", "", "");
+    let id = "";
+    try { id = Android.start(u, fmt, qual[fmt]); } catch (e) { id = ""; }
+    if (!id) return fail("Não foi possível iniciar o download. Verifique o link.");
     poll(id);
-  } catch (err) {
-    show(err.message, true);
-    btn.disabled = false;
   }
-});
+
+  function updateProgress(j) {
+    const bar = $("cBar"), fill = $("cFill");
+    if (j.phase === "saving") {
+      bar.classList.remove("indet");
+      fill.style.width = "100%";
+      setStatus("Salvando na pasta Downloads…", "", "");
+    } else if (j.phase === "download" && j.progress > 0) {
+      const p = Math.min(100, j.progress);
+      bar.classList.remove("indet");
+      fill.style.width = p + "%";
+      setStatus("Baixando… " + Math.round(p) + "%", "", "");
+    } else {
+      bar.classList.add("indet");
+      fill.style.width = "";
+      setStatus(j.phase === "download" ? "Baixando…" : "Buscando informações…", "", "");
+    }
+  }
+  function poll(id) {
+    let j;
+    try { j = JSON.parse(Android.status(id)); }
+    catch (e) { return fail("Não foi possível ler o status do download."); }
+    if (j.title) $("cTitle").textContent = j.title;
+    if (j.thumbnail) setThumb(j.thumbnail);
+    if (j.status === "done") return success(j);
+    if (j.status === "error") return fail(j.error || "Falha no download.");
+    updateProgress(j);
+    timer = setTimeout(() => poll(id), 800);
+  }
+  function success(j) {
+    setBusy(false);
+    $("cBar").hidden = true;
+    setStatus("Salvo em Downloads · " + fmtSize(j.size), "ok", "check");
+    setActions([
+      ["Abrir", "open", true, () => Android.open(j.uri, j.mime)],
+      ["Compartilhar", "share", false, () => Android.share(j.uri, j.mime)]
+    ]);
+    toast("Download concluído");
+  }
+  function fail(msg) {
+    setBusy(false);
+    $("card").hidden = false;
+    $("cBar").hidden = true;
+    if (!$("cTitle").textContent || $("cTitle").textContent === "Preparando…") $("cTitle").textContent = "Não foi possível baixar";
+    setStatus(msg, "err", "alert");
+    setActions([["Tentar de novo", "retry", false, startDownload]]);
+  }
+
+  function showBanner(u) {
+    pendingClip = u;
+    let host = u;
+    try { host = new URL(u).hostname.replace(/^www\./, ""); } catch (e) {}
+    $("clipHost").textContent = host;
+    $("clipBanner").hidden = false;
+  }
+  window.onClipboard = function (text) {
+    if (tab === "hist") renderHistory();
+    const u = extractUrl(text);
+    if (!u || u === lastClip || busy) return;
+    lastClip = u;
+    if (!urlInput.value.trim()) {
+      setUrl(u);
+      toast("Link colado automaticamente");
+    } else if (extractUrl(urlInput.value) !== u) {
+      showBanner(u);
+    }
+  };
+
+  function sheet(title, text, buttons) {
+    $("sTitle").textContent = title;
+    $("sText").textContent = text;
+    const box = $("sBtns");
+    box.textContent = "";
+    buttons.forEach(([label, cls, fn]) => {
+      const b = el("button", cls || "", label);
+      b.type = "button";
+      b.addEventListener("click", () => { $("sheet").hidden = true; if (fn) fn(); });
+      box.appendChild(b);
+    });
+    $("sheet").hidden = false;
+  }
+  function askDelete(it) {
+    sheet("Remover download", it.title || it.filename, [
+      ["Excluir arquivo e histórico", "danger", () => {
+        let r = "ok";
+        try { r = Android.remove(it.id, true); } catch (e) {}
+        if (r === "file_kept") toast("Não foi possível apagar o arquivo. Removido só do histórico.");
+        else toast("Arquivo excluído");
+        renderHistory();
+      }],
+      ["Remover só do histórico", "", () => {
+        try { Android.remove(it.id, false); } catch (e) {}
+        toast("Removido do histórico");
+        renderHistory();
+      }],
+      ["Cancelar", "", null]
+    ]);
+  }
+
+  function renderHistory() {
+    const list = $("hList");
+    list.textContent = "";
+    let items = [];
+    try { items = JSON.parse(Android.history()); } catch (e) { items = []; }
+    $("hEmpty").hidden = items.length > 0;
+    items.forEach((it) => {
+      const row = el("div", "item" + (it.exists ? "" : " gone"));
+      const th = el("div", "ithumb");
+      th.innerHTML = ic(it.format === "mp3" ? "music" : "film");
+      if (it.thumbnail) {
+        const img = document.createElement("img");
+        img.alt = "";
+        img.referrerPolicy = "no-referrer";
+        img.onerror = () => img.remove();
+        img.src = it.thumbnail;
+        th.appendChild(img);
+      }
+      const info = el("div", "iinfo");
+      info.appendChild(el("div", "it", it.title || it.filename));
+      const meta = (it.format || "").toUpperCase() + " · " + fmtSize(it.size) + " · " + fmtDate(it.date);
+      info.appendChild(el("div", "im", it.exists ? meta : "Arquivo não está mais no aparelho"));
+      const acts = el("div", "iacts");
+      if (it.exists) acts.appendChild(iconBtn("share", "Compartilhar", () => Android.share(it.uri, it.mime)));
+      acts.appendChild(iconBtn("trash", "Remover", () => askDelete(it)));
+      row.append(th, info, acts);
+      row.addEventListener("click", () => {
+        if (it.exists) Android.open(it.uri, it.mime);
+        else toast("O arquivo não está mais no aparelho.");
+      });
+      list.appendChild(row);
+    });
+  }
+
+  function showTab(t) {
+    tab = t;
+    $("view-dl").classList.toggle("active", t === "dl");
+    $("view-hist").classList.toggle("active", t === "hist");
+    $("tab-dl").classList.toggle("on", t === "dl");
+    $("tab-hist").classList.toggle("on", t === "hist");
+    document.querySelector(".scroll").scrollTop = 0;
+    if (t === "hist") renderHistory();
+  }
+
+  fillIcons(document);
+  setFormat("mp4");
+  urlInput.addEventListener("input", () => { $("clear").hidden = !urlInput.value; $("fieldErr").textContent = ""; });
+  urlInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); urlInput.blur(); startDownload(); } });
+  $("clear").addEventListener("click", () => { setUrl(""); urlInput.focus(); });
+  $("paste").addEventListener("click", () => {
+    let t = "";
+    try { t = Android.paste(); } catch (e) {}
+    const u = extractUrl(t);
+    if (u) { setUrl(u); lastClip = u; $("clipBanner").hidden = true; }
+    else toast("Copie um link primeiro.");
+  });
+  $("clipUse").addEventListener("click", () => { setUrl(pendingClip); $("clipBanner").hidden = true; });
+  $("clipX").addEventListener("click", () => { $("clipBanner").hidden = true; });
+  document.querySelectorAll("#fmtSeg button").forEach((b) => b.addEventListener("click", () => setFormat(b.dataset.f)));
+  $("go").addEventListener("click", startDownload);
+  $("tab-dl").addEventListener("click", () => showTab("dl"));
+  $("tab-hist").addEventListener("click", () => showTab("hist"));
+  $("sheetBg").addEventListener("click", () => { $("sheet").hidden = true; });
+})();
 </script>
 </body>
 </html>
