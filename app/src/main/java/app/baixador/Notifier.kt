@@ -31,7 +31,11 @@ object Notifier {
     }
 
     fun progress(ctx: Context, s: Engine.Summary): Notification {
-        val title = if (s.total > 1) "Baixando ${minOf(s.finished + 1, s.total)} de ${s.total}" else "Baixando…"
+        val title = when {
+            s.processing -> "Processando vídeo…"
+            s.total > 1 -> "Baixando ${minOf(s.finished + 1, s.total)} de ${s.total}"
+            else -> "Baixando…"
+        }
         val builder = Notification.Builder(ctx, CH_PROGRESS)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(title)

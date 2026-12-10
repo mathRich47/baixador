@@ -11,8 +11,8 @@ android {
         applicationId = "app.baixador"
         minSdk = 29
         targetSdk = 34
-        versionCode = 5
-        versionName = "5.0"
+        versionCode = 7
+        versionName = "6.1"
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
@@ -40,4 +40,6 @@ android {
 dependencies {
     implementation("io.github.junkfood02.youtubedl-android:library:0.17.4")
     implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.17.4")
+    implementation("androidx.media3:media3-exoplayer:1.4.1")
+    implementation("androidx.media3:media3-ui:1.4.1")
 }

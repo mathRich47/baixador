@@ -1,8 +1,6 @@
 package app.baixador
 
 import android.content.Context
-import android.net.Uri
-import android.provider.MediaStore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -70,20 +68,7 @@ object FileHistory {
 
     fun add(ctx: Context, entry: JSONObject) = store.addFirst(ctx, entry)
 
-    fun uriExists(ctx: Context, uriStr: String): Boolean {
-        if (uriStr.isEmpty()) return false
-        return try {
-            ctx.contentResolver.query(
-                Uri.parse(uriStr),
-                arrayOf(MediaStore.MediaColumns._ID),
-                null,
-                null,
-                null
-            )?.use { it.moveToFirst() } ?: false
-        } catch (e: Throwable) {
-            false
-        }
-    }
+    fun uriExists(ctx: Context, uriStr: String): Boolean = Storage.exists(ctx, uriStr)
 
     fun list(ctx: Context): JSONArray {
         val arr = store.read(ctx)
@@ -104,12 +89,8 @@ object FileHistory {
                 val o = arr.getJSONObject(i)
                 if (o.optString("id") == id) {
                     val u = o.optString("uri")
-                    try {
-                        ctx.contentResolver.delete(Uri.parse(u), null, null)
-                        if (uriExists(ctx, u)) result = "file_kept"
-                    } catch (e: Throwable) {
-                        result = "file_kept"
-                    }
+                    Storage.delete(ctx, u)
+                    if (uriExists(ctx, u)) result = "file_kept"
                 }
             }
         }

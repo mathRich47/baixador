@@ -1,9 +1,7 @@
 package app.baixador
 
-import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
-import android.provider.MediaStore
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -12,21 +10,37 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.util.Collections
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 object Engine {
 
     private const val MAX_PARALLEL = 2
     private const val MAX_ITEMS = 100
 
+    private val PERMANENT = listOf(
+        "private video", "is private", "unsupported url", "unavailable", "has been removed",
+        "does not exist", "sign in", "log in", "login", "not a bot", "copyright", "members-only",
+        "requested format is not available"
+    )
+
     class CancelledException : Exception()
 
-    class Item(val id: String, val url: String, val fmt: String, val quality: String) {
+    class Item(
+        val id: String,
+        val url: String,
+        val fmt: String,
+        val quality: String,
+        val startSec: Double,
+        val endSec: Double
+    ) {
         @Volatile var status = "waiting"
         @Volatile var cancelled = false
         @Volatile var batch = 0
+        @Volatile var processId = ""
         @Volatile var title: String? = null
         @Volatile var thumbnail = ""
         @Volatile var progress = -1f
@@ -37,6 +51,7 @@ object Engine {
         @Volatile var filename = ""
         @Volatile var size = 0L
         val host: String = Uri.parse(url).host?.removePrefix("www.") ?: ""
+        val hasSection: Boolean get() = startSec >= 0 || endSec > 0
 
         fun toJson(): JSONObject = JSONObject()
             .put("id", id)
@@ -54,9 +69,18 @@ object Engine {
             .put("mime", mime)
             .put("filename", filename)
             .put("size", size)
+            .put("start", startSec)
+            .put("end", endSec)
     }
 
-    class Summary(val active: Int, val total: Int, val finished: Int, val title: String, val pct: Int)
+    class Summary(
+        val active: Int,
+        val total: Int,
+        val finished: Int,
+        val title: String,
+        val pct: Int,
+        val processing: Boolean
+    )
 
     private lateinit var app: Context
     private val ready = CountDownLatch(1)
@@ -67,12 +91,34 @@ object Engine {
     private var batchId = 0
     private val items = Collections.synchronizedList(ArrayList<Item>())
     private val pool = Executors.newFixedThreadPool(MAX_PARALLEL)
+    private val extra = AtomicInteger(0)
+
+    @Volatile
+    var extraTitle = ""
+
+    @Volatile
+    var extraPct = -1
+
+    @Volatile
+    var appVisible = false
 
     @Volatile
     var onChange: (() -> Unit)? = null
 
     private fun changed() {
         onChange?.invoke()
+    }
+
+    fun beginExtra(title: String) {
+        extraTitle = title
+        extraPct = -1
+        extra.incrementAndGet()
+        changed()
+    }
+
+    fun endExtra() {
+        extra.decrementAndGet()
+        changed()
     }
 
     @Synchronized
@@ -112,7 +158,7 @@ object Engine {
         items.count { it.status == "waiting" || it.status == "downloading" }
     }
 
-    fun enqueue(urls: List<String>, fmt: String, quality: String): JSONArray {
+    fun enqueue(urls: List<String>, fmt: String, quality: String, startSec: Double, endSec: Double): JSONArray {
         val ids = JSONArray()
         synchronized(items) {
             if (activeCount() == 0) batchId += 1
@@ -121,7 +167,7 @@ object Engine {
         for (raw in urls) {
             val url = raw.trim()
             if (!(url.startsWith("http://") || url.startsWith("https://"))) continue
-            val item = Item(UUID.randomUUID().toString().replace("-", ""), url, fmt, quality)
+            val item = Item(UUID.randomUUID().toString().replace("-", ""), url, fmt, quality, startSec, endSec)
             item.batch = batchId
             synchronized(items) {
                 items.add(item)
@@ -141,18 +187,21 @@ object Engine {
     fun snapshot(): JSONArray {
         val out = JSONArray()
         val list = synchronized(items) { items.toList() }
-        for (it in list) out.put(it.toJson())
+        for (entry in list) out.put(entry.toJson())
         return out
     }
 
     fun summary(): Summary {
         val list = synchronized(items) { items.toList() }
         val batch = list.filter { it.batch == batchId && it.status != "cancelled" }
-        val active = batch.count { it.status == "waiting" || it.status == "downloading" }
+        val dlActive = batch.count { it.status == "waiting" || it.status == "downloading" }
         val finished = batch.count { it.status == "done" || it.status == "error" }
         val current = batch.firstOrNull { it.status == "downloading" }
-        val pct = current?.progress?.toInt()?.coerceIn(0, 100) ?: -1
-        return Summary(active, batch.size, finished, current?.title ?: "", pct)
+        val extras = extra.get()
+        val processing = dlActive == 0 && extras > 0
+        val title = if (processing) extraTitle else (current?.title ?: "")
+        val pct = if (processing) extraPct else (current?.progress?.toInt()?.coerceIn(0, 100) ?: -1)
+        return Summary(dlActive + extras, batch.size, finished, title, pct, processing)
     }
 
     fun cancel(id: String) {
@@ -164,7 +213,7 @@ object Engine {
             LinkLog.update(app, item)
         } else {
             try {
-                YoutubeDL.getInstance().destroyProcessById(item.id)
+                YoutubeDL.getInstance().destroyProcessById(item.processId)
             } catch (e: Throwable) {
                 // o job termina sozinho e vira "cancelado"
             }
@@ -176,7 +225,7 @@ object Engine {
         val old = synchronized(items) { items.firstOrNull { it.id == id } } ?: return JSONArray()
         if (old.status != "error" && old.status != "cancelled") return JSONArray()
         synchronized(items) { items.remove(old) }
-        return enqueue(listOf(old.url), old.fmt, old.quality)
+        return enqueue(listOf(old.url), old.fmt, old.quality, old.startSec, old.endSec)
     }
 
     fun clearFinished() {
@@ -207,29 +256,52 @@ object Engine {
         }
     }
 
+    private fun retryable(t: Throwable): Boolean {
+        val low = (t.message ?: "").lowercase()
+        return PERMANENT.none { it in low }
+    }
+
     private fun videoSelector(quality: String): String {
         val h = quality.toIntOrNull() ?: return "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b"
         return "bv*[height<=$h][ext=mp4]+ba[ext=m4a]/b[height<=$h][ext=mp4]/" +
             "bv*[height<=$h]+ba/b[height<=$h]/b"
     }
 
-    private fun saveToDownloads(file: File, name: String, mime: String): Uri {
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-            put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/")
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
+    private fun sec(v: Double): String = String.format(Locale.US, "%.3f", v)
+
+    private fun buildRequest(item: Item, work: File, fast: Boolean): YoutubeDLRequest {
+        val req = YoutubeDLRequest(item.url)
+        req.addOption("--no-playlist")
+        req.addOption("--playlist-items", "1")
+        req.addOption("--restrict-filenames")
+        req.addOption("--no-mtime")
+        req.addOption("-o", File(work, "%(id)s.%(ext)s").absolutePath)
+        if (fast) {
+            req.addOption("-N", "8")
+            req.addOption("--http-chunk-size", "10M")
+            req.addOption("--buffer-size", "64K")
+            req.addOption("--retries", "10")
+            req.addOption("--fragment-retries", "10")
+            req.addOption("--socket-timeout", "20")
+        } else {
+            req.addOption("--retries", "5")
         }
-        val resolver = app.contentResolver
-        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: throw IOException("Não foi possível criar o arquivo na pasta Downloads.")
-        val out = resolver.openOutputStream(uri)
-            ?: throw IOException("Não foi possível gravar na pasta Downloads.")
-        out.use { stream -> file.inputStream().use { it.copyTo(stream) } }
-        values.clear()
-        values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-        resolver.update(uri, values, null, null)
-        return uri
+        if (item.hasSection) {
+            val from = if (item.startSec >= 0) item.startSec else 0.0
+            val to = if (item.endSec > 0) sec(item.endSec) else "inf"
+            req.addOption("--download-sections", "*${sec(from)}-$to")
+        }
+        if (item.fmt == "mp3") {
+            val abr = if (item.quality in setOf("128", "192", "320")) item.quality else "192"
+            req.addOption("-f", "bestaudio/best")
+            req.addOption("-x")
+            req.addOption("--audio-format", "mp3")
+            req.addOption("--audio-quality", "${abr}K")
+        } else {
+            req.addOption("-f", videoSelector(item.quality))
+            req.addOption("--merge-output-format", "mp4")
+        }
+        return req
     }
 
     private fun run(item: Item) {
@@ -253,30 +325,28 @@ object Engine {
             changed()
             if (item.cancelled) throw CancelledException()
 
-            val req = YoutubeDLRequest(item.url)
-            req.addOption("--no-playlist")
-            req.addOption("--playlist-items", "1")
-            req.addOption("--restrict-filenames")
-            req.addOption("--no-mtime")
-            req.addOption("-o", File(work, "%(id)s.%(ext)s").absolutePath)
-            if (item.fmt == "mp3") {
-                val abr = if (item.quality in setOf("128", "192", "320")) item.quality else "192"
-                req.addOption("-f", "bestaudio/best")
-                req.addOption("-x")
-                req.addOption("--audio-format", "mp3")
-                req.addOption("--audio-quality", "${abr}K")
-            } else {
-                req.addOption("-f", videoSelector(item.quality))
-                req.addOption("--merge-output-format", "mp4")
-            }
-
-            var lastPct = -1
-            YoutubeDL.getInstance().execute(req, item.id) { progress, _, _ ->
-                val pct = progress.toInt()
-                if (progress >= 0f && pct != lastPct) {
-                    lastPct = pct
-                    item.progress = progress
-                    changed()
+            var attempt = 0
+            while (true) {
+                attempt += 1
+                val fast = attempt == 1
+                item.processId = "${item.id}_$attempt"
+                val req = buildRequest(item, work, fast)
+                var lastPct = -1
+                try {
+                    YoutubeDL.getInstance().execute(req, item.processId) { progress, _, _ ->
+                        val pct = progress.toInt()
+                        if (progress >= 0f && pct != lastPct) {
+                            lastPct = pct
+                            item.progress = progress
+                            changed()
+                        }
+                    }
+                    break
+                } catch (e: Throwable) {
+                    if (item.cancelled) throw CancelledException()
+                    if (!fast || !retryable(e)) throw e
+                    work.listFiles()?.forEach { it.delete() }
+                    item.progress = -1f
                 }
             }
             item.phase = "saving"
@@ -288,10 +358,11 @@ object Engine {
                 ?: throw IOException("O arquivo não foi gerado.")
 
             val safe = title.replace(Regex("[\\\\/:*?\"<>|]+"), "_").trim().take(100).ifBlank { item.id }
-            val filename = "$safe.${item.fmt}"
+            val suffix = if (item.hasSection) "_corte" else ""
+            val filename = "$safe$suffix.${item.fmt}"
             val mime = if (item.fmt == "mp3") "audio/mpeg" else "video/mp4"
             val size = output.length()
-            val uri = saveToDownloads(output, filename, mime)
+            val uri = Storage.saveDownload(app, output, filename, mime)
 
             FileHistory.add(
                 app,
@@ -314,15 +385,16 @@ object Engine {
             item.mime = mime
             item.status = "done"
             LinkLog.update(app, item)
-            Stats.send(app, "download", item.fmt, item.quality, item.host)
+            Metrics.record(app, "download", item.fmt, item.quality, item.host, size)
             Notifier.done(app, item)
+            if (appVisible && Prefs.bool(app, "openFolder")) Storage.openFolder(app)
         } catch (e: Throwable) {
             if (item.cancelled) {
                 item.status = "cancelled"
             } else {
                 item.status = "error"
                 item.error = friendly(e)
-                Stats.send(app, "error", item.fmt, item.quality, item.host)
+                Metrics.record(app, "error", item.fmt, item.quality, item.host, 0L, item.error ?: "")
                 Notifier.failed(app, item)
             }
             LinkLog.update(app, item)

@@ -3,14 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta id="schemeMeta" name="color-scheme" content="dark">
 <title>Baixador</title>
 <style>
 :root {
   --bg: #0B0D12; --surface: #141821; --surface2: #1B2030; --line: #272D40;
-  --text: #F3F5FA; --muted: #8F98AD; --accent: #7C5CFF; --accent2: #22D3EE;
-  --ok: #34D399; --err: #FB7185; --radius: 18px;
+  --text: #F3F5FA; --muted: #8F98AD; --faint: #5E667B; --thumb: #4A5370; --toast: #2A3045;
+  --accent: #7C5CFF; --accent2: #22D3EE; --ok: #34D399; --err: #FB7185; --radius: 18px;
   --grad: linear-gradient(135deg, #7C5CFF 0%, #4F7CFF 55%, #22D3EE 100%);
+}
+html[data-theme="light"] {
+  --bg: #F4F6FB; --surface: #FFFFFF; --surface2: #EEF1F8; --line: #DCE1EE;
+  --text: #10131C; --muted: #5C667E; --faint: #8A93AB; --thumb: #9AA3BA; --toast: #2A3045;
+  --accent2: #0891B2; --ok: #059669; --err: #E11D48;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
@@ -20,6 +25,7 @@ body { display: flex; flex-direction: column; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
 svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2;
   stroke-linecap: round; stroke-linejoin: round; display: block; }
+[hidden] { display: none !important; }
 
 .scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .wrap { max-width: 560px; margin: 0 auto; padding: 22px 18px 28px; }
@@ -40,22 +46,20 @@ h2 { font-size: 1.5rem; margin: 0 0 18px; letter-spacing: -.3px; }
 
 .banner { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; margin-bottom: 12px;
   background: rgba(124,92,255,.12); border: 1px solid rgba(124,92,255,.4); border-radius: 14px; }
-.banner[hidden] { display: none; }
 .banner .bi { color: var(--accent); }
 .bt { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: .8rem; color: var(--muted); }
 .bt b { color: var(--text); font-size: .88rem; }
 .bt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mini { padding: 8px 14px; border-radius: 10px; background: var(--accent); font-weight: 600; font-size: .85rem; }
+.mini { padding: 8px 14px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; font-size: .85rem; }
 
 .field { display: flex; align-items: flex-start; gap: 6px; background: var(--surface); border: 1.5px solid var(--line);
   border-radius: 16px; padding: 6px 6px 6px 16px; transition: border-color .15s, box-shadow .15s; }
 .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(124,92,255,.18); }
 .field textarea { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text);
   font: inherit; font-size: 1rem; padding: 12px 0; resize: none; max-height: 140px; line-height: 1.35; }
-.field textarea::placeholder { color: #5E667B; }
+.field textarea::placeholder, .tin::placeholder { color: var(--faint); }
 .icon-btn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); flex: none; }
 .icon-btn:active { background: var(--surface2); }
-.icon-btn[hidden], .chip[hidden] { display: none; }
 .icon-btn svg { width: 18px; height: 18px; }
 .chip { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 12px; margin: 2px 0;
   background: var(--surface2); font-weight: 600; font-size: .9rem; flex: none; }
@@ -74,68 +78,109 @@ h2 { font-size: 1.5rem; margin: 0 0 18px; letter-spacing: -.3px; }
   color: var(--muted); font-weight: 600; font-size: .88rem; }
 .chips button.on { color: #fff; border-color: transparent; background: var(--grad); }
 
-.primary { width: 100%; margin-top: 24px; padding: 16px; border-radius: 16px; background: var(--grad);
+details.trim { margin-top: 20px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 0 14px; }
+details.trim summary { list-style: none; cursor: pointer; padding: 13px 0; font-weight: 600; display: flex; align-items: center; gap: 10px; color: var(--muted); }
+details.trim summary::-webkit-details-marker { display: none; }
+details.trim[open] summary { color: var(--text); }
+details.trim summary svg { width: 18px; height: 18px; }
+.trow { display: flex; gap: 10px; padding-bottom: 8px; }
+.tin { flex: 1; min-width: 0; background: var(--surface2); border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 12px;
+  color: var(--text); font: inherit; font-size: .95rem; outline: 0; }
+.tin:focus { border-color: var(--accent); }
+.thint { color: var(--faint); font-size: .76rem; line-height: 1.4; padding-bottom: 13px; }
+
+.primary { width: 100%; margin-top: 24px; padding: 16px; border-radius: 16px; background: var(--grad); color: #fff;
   font-weight: 700; font-size: 1.05rem; display: flex; align-items: center; justify-content: center; gap: 10px;
   box-shadow: 0 10px 28px -10px rgba(124,92,255,.7); transition: transform .1s, opacity .15s; }
 .primary:active { transform: scale(.985); }
 .primary:disabled { opacity: .45; box-shadow: none; }
 
 .qhead { display: flex; align-items: center; justify-content: space-between; margin: 28px 2px 10px; }
-.qhead[hidden] { display: none; }
 .qhead b { font-size: 1rem; }
 .link-btn { color: var(--accent2); font-weight: 600; font-size: .85rem; }
+
+.card { background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); }
+.pad { padding: 16px; margin-top: 4px; }
+.row2 { display: flex; gap: 10px; margin-top: 12px; }
+.btn2 { flex: 1; padding: 12px 10px; border-radius: 12px; background: var(--surface2); font-weight: 600; font-size: .88rem;
+  display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.btn2.main { background: var(--grad); color: #fff; }
+.btn2 svg { width: 18px; height: 18px; }
 
 .item { display: flex; align-items: center; gap: 12px; padding: 10px; margin-bottom: 10px; background: var(--surface);
   border: 1.5px solid var(--line); border-radius: 16px; }
 .item:active { background: var(--surface2); }
 .item.gone { opacity: .55; }
 .ithumb { position: relative; width: 84px; height: 52px; border-radius: 10px; overflow: hidden; background: var(--surface2);
-  display: grid; place-items: center; color: #4A5370; flex: none; }
+  display: grid; place-items: center; color: var(--thumb); flex: none; }
 .ithumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .iinfo, .qb { flex: 1; min-width: 0; }
 .it { font-weight: 600; font-size: .92rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
 .im { color: var(--muted); font-size: .76rem; margin-top: 4px; word-break: break-all; }
 .iacts { display: flex; flex: none; }
-.qstatus { margin-top: 4px; font-size: .8rem; color: var(--muted); }
+.qstatus { margin-top: 4px; font-size: .8rem; color: var(--muted); line-height: 1.35; }
 .qstatus.ok { color: var(--ok); }
 .qstatus.err { color: var(--err); }
 .bar { height: 6px; border-radius: 99px; background: var(--surface2); margin-top: 8px; overflow: hidden; position: relative; }
-.bar[hidden] { display: none; }
 .fill { height: 100%; width: 0; border-radius: 99px; background: var(--grad); transition: width .35s ease; }
 .bar.indet .fill { position: absolute; width: 38%; animation: slide 1.3s ease-in-out infinite; transition: none; }
 @keyframes slide { from { left: -40%; } to { left: 102%; } }
 
 .empty { text-align: center; color: var(--muted); padding: 50px 20px; }
-.empty[hidden] { display: none; }
-.empty svg { width: 54px; height: 54px; margin: 0 auto 14px; stroke-width: 1.4; color: #3C4560; }
+.empty svg { width: 54px; height: 54px; margin: 0 auto 14px; stroke-width: 1.4; color: var(--thumb); }
 .empty b { display: block; color: var(--text); margin-bottom: 6px; font-size: 1.05rem; }
-[hidden] { display: none !important; }
 
-nav { display: flex; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); }
-nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px; color: var(--muted);
-  font-size: .72rem; font-weight: 600; border-radius: 12px; }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background: var(--surface);
+  border: 1.5px solid var(--line); border-radius: 14px; font-weight: 600; }
+.sw { width: 50px; height: 30px; border-radius: 99px; background: var(--surface2); border: 1.5px solid var(--line); position: relative; flex: none; transition: background .15s; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+.sw[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+.sw[aria-checked="true"]::after { transform: translateX(20px); background: #fff; }
+
+.stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.stat { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 14px; }
+.stat b { display: block; font-size: 1.6rem; letter-spacing: -.5px; }
+.stat span { color: var(--muted); font-size: .78rem; }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.kv:last-child { border-bottom: 0; }
+.kv span:first-child { color: var(--muted); }
+.kv span:last-child { font-weight: 600; text-align: right; word-break: break-word; }
+.bars { display: flex; gap: 6px; align-items: flex-end; height: 120px; padding-top: 18px; }
+.bcol { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; font-size: .68rem; color: var(--muted); }
+.bcol i { display: block; width: 100%; border-radius: 6px 6px 0 0; background: var(--grad); min-height: 3px; }
+.nrow { padding: 8px 0; font-size: .9rem; }
+.nrow .nb { height: 6px; border-radius: 99px; background: var(--surface2); margin-top: 6px; overflow: hidden; }
+.nrow .nb i { display: block; height: 100%; background: var(--grad); }
+.errrow { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .85rem; line-height: 1.4; }
+.errrow:last-child { border-bottom: 0; }
+.errrow small { color: var(--muted); display: block; }
+.back { display: inline-flex; align-items: center; gap: 6px; color: var(--accent2); font-weight: 600; margin-bottom: 14px; }
+.about { margin: 22px 0 6px; padding: 16px; text-align: center; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; color: var(--muted); font-size: .85rem; line-height: 1.7; }
+.about b { color: var(--text); }
+.note { color: var(--faint); font-size: .75rem; line-height: 1.5; margin: 22px 2px 0; text-align: center; }
+
+nav { display: flex; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
+nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; color: var(--muted);
+  font-size: .68rem; font-weight: 600; border-radius: 12px; }
 nav button.on { color: var(--accent2); }
 
 .toast { position: fixed; left: 50%; bottom: 84px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
-  background: #2A3045; color: var(--text); padding: 11px 18px; border-radius: 999px; font-size: .88rem; max-width: 88%;
+  background: var(--toast); color: #fff; padding: 11px 18px; border-radius: 999px; font-size: .88rem; max-width: 88%;
   text-align: center; transition: opacity .2s, transform .2s; z-index: 30; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 .sheet { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
 .sheet-bg { position: absolute; inset: 0; background: rgba(0,0,0,.6); }
 .sheet-box { position: relative; width: 100%; max-width: 560px; background: var(--surface); border-radius: 22px 22px 0 0;
-  padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); border: 1px solid var(--line); }
+  padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); border: 1px solid var(--line); max-height: 80%; overflow-y: auto; }
 .sheet-box h3 { margin: 0 0 6px; font-size: 1.1rem; }
 .sheet-box p { margin: 0 0 18px; color: var(--muted); font-size: .9rem; line-height: 1.4; word-break: break-word; }
-.sheet-box button { width: 100%; padding: 14px; border-radius: 13px; background: var(--surface2); font-weight: 600; margin-top: 8px; }
+.sheet-box button { width: 100%; padding: 14px; border-radius: 13px; background: var(--surface2); font-weight: 600; margin-top: 8px; word-break: break-word; }
 .sheet-box button.danger { background: rgba(251,113,133,.14); color: var(--err); }
-
-.about { margin: 22px 0 6px; padding: 16px; text-align: center; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; color: var(--muted); font-size: .85rem; line-height: 1.7; }
-.about b { color: var(--text); }
-.note { color: #5E667B; font-size: .75rem; line-height: 1.4; margin: 26px 2px 0; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
   .bar.indet .fill { animation: none; left: 0; width: 60%; }
+  .sw::after { transition: none; }
 }
 </style>
 </head>
@@ -147,6 +192,7 @@ nav button.on { color: var(--accent2); }
       <b>Baixador</b>
     </header>
 
+    <!-- BAIXAR -->
     <section id="view-dl" class="view active">
       <h1>Cole os links,<br><span class="grad">baixe em lote.</span></h1>
       <p class="sub">Um link por linha. Os downloads rodam em fila e continuam com o app minimizado.</p>
@@ -174,6 +220,15 @@ nav button.on { color: var(--accent2); }
       <div class="label">Qualidade</div>
       <div id="qChips" class="chips"></div>
 
+      <details class="trim" id="trimBox">
+        <summary><span data-ic="scissors"></span>Cortar trecho (opcional)</summary>
+        <div class="trow">
+          <input id="tStart" class="tin" type="text" inputmode="decimal" placeholder="Início  00:00" autocomplete="off">
+          <input id="tEnd" class="tin" type="text" inputmode="decimal" placeholder="Fim  01:30" autocomplete="off">
+        </div>
+        <div class="thint">Use MM:SS ou HH:MM:SS. Deixe vazio para baixar tudo. O corte é feito sem recodificar, então o início pode ajustar para o quadro-chave mais próximo.</div>
+      </details>
+
       <button id="go" class="primary" type="button" disabled><span data-ic="download"></span><span id="goTx">Baixar</span></button>
 
       <div id="qHead" class="qhead" hidden>
@@ -181,16 +236,9 @@ nav button.on { color: var(--accent2); }
         <button id="qClear" class="link-btn" type="button">Limpar concluídos</button>
       </div>
       <div id="qList"></div>
-
-      <p class="note">O app envia apenas contagens anônimas de uso (sem links, nomes ou dados pessoais).</p>
-
-      <div class="about">
-        <b>Baixador</b> · versão 5.0<br>
-        Criado por <b>Matheus Richard</b><br>
-        <button id="mailBtn" class="link-btn" type="button">matheusrichard466@gmail.com</button>
-      </div>
     </section>
 
+    <!-- HISTÓRICO -->
     <section id="view-hist" class="view">
       <h2>Histórico</h2>
       <div id="hSeg" class="seg" style="margin-bottom:16px">
@@ -199,6 +247,7 @@ nav button.on { color: var(--accent2); }
       </div>
 
       <div id="hFiles">
+        <button id="hPick" class="btn2" type="button" style="width:100%;margin:0 0 14px"><span data-ic="play"></span>Abrir arquivo do aparelho</button>
         <div id="hList"></div>
         <div id="hEmpty" class="empty" hidden>
           <span data-ic="clock"></span>
@@ -220,12 +269,183 @@ nav button.on { color: var(--accent2); }
         </div>
       </div>
     </section>
+
+    <!-- WHATSAPP -->
+    <section id="view-wa" class="view">
+      <h2>Status do WhatsApp</h2>
+      <div id="waSeg" class="seg" style="margin-bottom:16px">
+        <button type="button" data-w="prep" class="on">Preparar vídeo</button>
+        <button type="button" data-w="stat">Status salvos</button>
+      </div>
+
+      <div id="waPrep">
+        <div class="card pad">
+          <div class="qstatus" id="waSrcLabel">Nenhum vídeo escolhido</div>
+          <div class="it" id="waSrcName" style="margin-top:6px"></div>
+          <div class="row2">
+            <button id="waFromHist" class="btn2" type="button">Dos meus downloads</button>
+            <button id="waFromDevice" class="btn2" type="button">Do aparelho</button>
+          </div>
+        </div>
+
+        <div class="label">Dividir em partes</div>
+        <div id="waSplitChips" class="chips"></div>
+        <div class="label">Proporção</div>
+        <div id="waRatioChips" class="chips"></div>
+
+        <button id="waGo" class="primary" type="button" disabled><span data-ic="whatsapp"></span>Preparar para o Status</button>
+
+        <div id="waProg" class="card pad" style="margin-top:16px" hidden>
+          <div class="qstatus" id="waNote"></div>
+          <div class="bar" id="waBar"><div class="fill" id="waFill"></div></div>
+          <div class="row2"><button id="waCancel" class="btn2" type="button">Cancelar</button></div>
+        </div>
+
+        <div id="waDone" hidden>
+          <div class="qhead"><b id="waDoneTitle"></b></div>
+          <div id="waOut"></div>
+          <div class="row2">
+            <button id="waShare" class="btn2 main" type="button"><span data-ic="share"></span>Compartilhar</button>
+            <button id="waOpen" class="btn2" type="button"><span data-ic="whatsapp"></span>Abrir WhatsApp</button>
+          </div>
+          <p class="note" style="text-align:left">Para postar: no WhatsApp, abra a aba Atualizações (Status), toque em + e escolha as partes na galeria, em ordem. Elas ficam em Filmes/Baixador/WhatsApp.</p>
+        </div>
+      </div>
+
+      <div id="waStat" hidden>
+        <div id="stSetup" class="card pad" hidden>
+          <div class="it">Acesso à pasta de status</div>
+          <p class="im" style="word-break:normal;line-height:1.5">Para listar os status que você já viu, o Android pede que você libere a pasta do WhatsApp. Toque no botão e, na tela que abrir, confirme "Usar esta pasta". Se a pasta não aparecer, ative "Mostrar arquivos ocultos" no menu da tela.</p>
+          <div class="row2"><button id="stPick" class="btn2 main" type="button">Selecionar pasta de status</button></div>
+        </div>
+        <div id="stBar" class="qhead" style="margin-top:0" hidden>
+          <b id="stCount"></b>
+          <button id="stChange" class="link-btn" type="button">Trocar pasta</button>
+        </div>
+        <div id="stList"></div>
+        <div id="stEmpty" class="empty" hidden>
+          <span data-ic="image"></span>
+          <b>Nenhum status encontrado</b>
+          Veja alguns status no WhatsApp e volte aqui. Confira também se a pasta escolhida é a .Statuses.
+        </div>
+      </div>
+    </section>
+
+    <!-- AJUSTES -->
+    <section id="view-cfg" class="view">
+      <h2>Ajustes</h2>
+
+      <div class="label" style="margin-top:0">Tema</div>
+      <div id="cfgTheme" class="seg">
+        <button type="button" data-t="dark">Escuro</button>
+        <button type="button" data-t="light">Claro</button>
+      </div>
+
+      <div class="label">Pasta de downloads</div>
+      <div class="card pad">
+        <div class="it" id="cfgFolder"></div>
+        <div class="row2">
+          <button id="cfgPick" class="btn2" type="button">Selecionar pasta</button>
+          <button id="cfgReset" class="btn2" type="button">Usar padrão</button>
+        </div>
+        <div class="row2"><button id="cfgOpen" class="btn2" type="button">Abrir pasta agora</button></div>
+      </div>
+
+      <div class="label">Padrão ao abrir o app</div>
+      <div id="cfgFmt" class="seg">
+        <button type="button" data-f="mp4">Vídeo MP4</button>
+        <button type="button" data-f="mp3">Áudio MP3</button>
+      </div>
+      <div id="cfgQ" class="chips" style="margin-top:10px"></div>
+
+      <div class="label">Ao concluir</div>
+      <div class="opt"><span>Abrir a pasta automaticamente</span><button id="swOpen" class="sw" type="button" role="switch" aria-checked="false" aria-label="Abrir a pasta automaticamente"></button></div>
+      <div class="label">Administrador</div>
+      <button id="cfgAdmin" class="btn2" type="button" style="width:100%"><span data-ic="settings"></span>Painel do administrador</button>
+
+      <p class="note" style="text-align:left">A pasta abre sozinha quando o app está na tela. Com o app minimizado, o aviso de conclusão leva você de volta ao app.</p>
+
+      <p class="note">O app envia apenas contagens anônimas de uso (sem links, nomes ou dados pessoais).</p>
+      <div class="about">
+        <b>Baixador</b> · versão 6.1<br>
+        Criado por <b>Matheus Richard</b><br>
+        <button id="mailBtn" class="link-btn" type="button">matheusrichard466@gmail.com</button>
+      </div>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="view-admin" class="view">
+      <button id="admBack" class="back" type="button">&larr; Ajustes</button>
+      <h2>Painel do administrador</h2>
+
+      <div id="admSetup" hidden>
+        <p class="sub">Crie uma senha para proteger este painel. Ela fica guardada só neste aparelho e não pode ser recuperada: se esquecer, só limpando os dados do app.</p>
+        <div class="card pad">
+          <input id="admNew" class="tin" style="width:100%" type="password" autocomplete="off" placeholder="Nova senha (mínimo 4 caracteres)">
+          <input id="admNew2" class="tin" style="width:100%;margin-top:10px" type="password" autocomplete="off" placeholder="Repita a senha">
+          <button id="admCreate" class="primary" type="button" style="margin-top:16px">Criar senha</button>
+        </div>
+      </div>
+
+      <div id="admLogin" hidden>
+        <p class="sub">Digite a senha de administrador para ver as métricas.</p>
+        <div class="card pad">
+          <input id="admPin" class="tin" style="width:100%" type="password" autocomplete="off" placeholder="Senha">
+          <button id="admEnter" class="primary" type="button" style="margin-top:16px">Entrar</button>
+        </div>
+      </div>
+
+      <div id="admMain" hidden>
+        <div class="stat-grid" id="admCards"></div>
+
+        <div class="label">Downloads nos últimos 7 dias</div>
+        <div class="card pad"><div class="bars" id="admDays"></div></div>
+
+        <div class="label">Por rede social</div>
+        <div class="card pad" id="admNets"></div>
+
+        <div class="label">Espaço e armazenamento</div>
+        <div class="card pad" id="admSpace"></div>
+
+        <div class="label">Falhas recentes</div>
+        <div class="card pad" id="admErrs"></div>
+
+        <div class="label">Aplicativo e aparelho</div>
+        <div class="card pad" id="admApp"></div>
+
+        <div class="label">Painel online (opcional)</div>
+        <div class="card pad">
+          <div class="im" style="margin:0 0 10px;word-break:normal;line-height:1.5">Cole aqui o link do seu painel do Google (a URL /exec com ?key=). Ele fica salvo só neste aparelho, protegido pela senha.</div>
+          <input id="admUrl" class="tin" style="width:100%" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec?key=...">
+          <div class="row2">
+            <button id="admUrlSave" class="btn2" type="button">Salvar link</button>
+            <button id="admUrlOpen" class="btn2 main" type="button">Abrir painel online</button>
+          </div>
+        </div>
+
+        <div class="label">Segurança</div>
+        <details class="trim">
+          <summary>Trocar senha</summary>
+          <div class="trow">
+            <input id="admOld" class="tin" type="password" autocomplete="off" placeholder="Senha atual">
+            <input id="admNew3" class="tin" type="password" autocomplete="off" placeholder="Nova senha">
+          </div>
+          <div class="row2" style="margin:0 0 14px"><button id="admChange" class="btn2" type="button">Salvar nova senha</button></div>
+        </details>
+        <div class="row2">
+          <button id="admLock" class="btn2" type="button">Bloquear painel</button>
+          <button id="admClear" class="btn2" type="button">Limpar métricas locais</button>
+        </div>
+      </div>
+    </section>
   </div>
 </div>
 
 <nav>
   <button id="tab-dl" class="on" type="button"><span data-ic="download"></span>Baixar</button>
   <button id="tab-hist" type="button"><span data-ic="clock"></span>Histórico</button>
+  <button id="tab-wa" type="button"><span data-ic="whatsapp"></span>WhatsApp</button>
+  <button id="tab-cfg" type="button"><span data-ic="settings"></span>Ajustes</button>
 </nav>
 
 <div id="toast" class="toast"></div>
@@ -254,7 +474,12 @@ nav button.on { color: var(--accent2); }
     trash: '<path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="m19 6-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
     open: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/>',
     copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
-    retry: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/>'
+    retry: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/>',
+    play: '<polygon points="6 4 20 12 6 20 6 4"/>',
+    whatsapp: '<path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"/>',
+    settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+    image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>'
   };
   const ic = (n) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[n] || '') + '</svg>';
   function fillIcons(root) {
@@ -274,17 +499,35 @@ nav button.on { color: var(--accent2); }
     b.addEventListener("click", (ev) => { ev.stopPropagation(); onClick(); });
     return b;
   }
+  function call(fn, fallback) { try { return fn(); } catch (e) { return fallback; } }
 
   const hasBridge = typeof Android !== "undefined";
   const QUALS = {
     mp4: [["best", "Melhor"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"]],
     mp3: [["320", "320 kbps"], ["192", "192 kbps"], ["128", "128 kbps"]]
   };
+  const DEFAULTS = { theme: "dark", folderName: "", defaultFormat: "mp4", defaultQuality: "best", openFolder: false, waSplit: "30", waRatio: "keep", statusUri: "" };
+  let settings = Object.assign({}, DEFAULTS);
   let fmt = "mp4";
   const qual = { mp4: "best", mp3: "192" };
-  let lastClip = "", pendingClip = "", tab = "dl", hsub = "files", qTimer = null;
+  let lastClip = "", pendingClip = "", tab = "dl", hsub = "files", wsub = "prep", qTimer = null;
+  let waSrc = null, waTimer = null, waTask = "", waUris = [];
 
   const ta = $("url");
+
+  function loadSettings() {
+    if (!hasBridge) return;
+    try { settings = Object.assign({}, DEFAULTS, JSON.parse(Android.getSettings())); } catch (e) { settings = Object.assign({}, DEFAULTS); }
+  }
+  function saveSettings(patch) {
+    Object.assign(settings, patch);
+    call(() => Android.saveSettings(JSON.stringify(patch)));
+  }
+  function applyTheme() {
+    const t = settings.theme === "light" ? "light" : "dark";
+    document.documentElement.dataset.theme = t;
+    $("schemeMeta").content = t;
+  }
 
   function allUrls(text) {
     const found = (text || "").match(/https?:\/\/[^\s<>"']+/gi) || [];
@@ -293,12 +536,30 @@ nav button.on { color: var(--accent2); }
     found.forEach((u) => { if (!seen[u]) { seen[u] = 1; out.push(u); } });
     return out;
   }
+  function parseTime(s) {
+    s = (s || "").trim().replace(",", ".");
+    if (!s) return null;
+    const p = s.split(":");
+    if (p.length > 3) return NaN;
+    let t = 0;
+    for (let i = 0; i < p.length; i++) {
+      if (!/^\d+(\.\d+)?$/.test(p[i])) return NaN;
+      t = t * 60 + parseFloat(p[i]);
+    }
+    return t;
+  }
+  function clock(sec) {
+    sec = Math.max(0, Math.round(sec));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return h > 0 ? h + ":" + pad(m) + ":" + pad(s) : m + ":" + pad(s);
+  }
   function toast(msg) {
     const t = $("toast");
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(toast.t);
-    toast.t = setTimeout(() => t.classList.remove("show"), 2400);
+    toast.t = setTimeout(() => t.classList.remove("show"), 2600);
   }
   function fmtSize(b) {
     if (!b) return "—";
@@ -311,6 +572,7 @@ nav button.on { color: var(--accent2); }
     return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   }
 
+  /* ---------- entrada de links ---------- */
   function syncInput() {
     ta.style.height = "auto";
     ta.style.height = Math.min(ta.scrollHeight, 140) + "px";
@@ -342,10 +604,10 @@ nav button.on { color: var(--accent2); }
     renderChips();
   }
 
-  function enqueue(urls, f, q) {
+  function enqueue(urls, f, q, start, end) {
     if (!hasBridge) { toast("Abra pelo aplicativo Baixador."); return []; }
     let ids = [];
-    try { ids = JSON.parse(Android.enqueue(JSON.stringify(urls), f, q)); } catch (e) { ids = []; }
+    try { ids = JSON.parse(Android.enqueue(JSON.stringify(urls), f, q, start || "", end || "")); } catch (e) { ids = []; }
     if (!ids.length) toast("Não foi possível adicionar à fila.");
     else qLoop();
     return ids;
@@ -353,7 +615,10 @@ nav button.on { color: var(--accent2); }
   function startQueue() {
     const urls = allUrls(ta.value);
     if (!urls.length) return;
-    const ids = enqueue(urls, fmt, qual[fmt]);
+    const a = parseTime($("tStart").value), b = parseTime($("tEnd").value);
+    if (Number.isNaN(a) || Number.isNaN(b)) { $("fieldErr").textContent = "Tempo de corte inválido. Use MM:SS ou HH:MM:SS."; return; }
+    if (a !== null && b !== null && b <= a) { $("fieldErr").textContent = "No corte, o fim precisa ser maior que o início."; return; }
+    const ids = enqueue(urls, fmt, qual[fmt], a === null ? "" : String(a), b === null ? "" : String(b));
     if (!ids.length) return;
     setUrl("");
     toast(urls.length > 1 ? urls.length + " links adicionados à fila" : "Adicionado à fila");
@@ -362,13 +627,14 @@ nav button.on { color: var(--accent2); }
   /* ---------- fila ---------- */
   const qRows = new Map();
   function statusText(it) {
-    if (it.status === "waiting") return ["Aguardando na fila", ""];
+    const cut = it.start >= 0 || it.end > 0 ? " · corte " + clock(it.start >= 0 ? it.start : 0) + "–" + (it.end > 0 ? clock(it.end) : "fim") : "";
+    if (it.status === "waiting") return ["Aguardando na fila" + cut, ""];
     if (it.status === "downloading") {
-      if (it.phase === "saving") return ["Salvando em Downloads…", ""];
-      if (it.phase === "download" && it.progress > 0) return ["Baixando… " + Math.round(Math.min(100, it.progress)) + "%", ""];
-      return [it.phase === "download" ? "Baixando…" : "Buscando informações…", ""];
+      if (it.phase === "saving") return ["Salvando…", ""];
+      if (it.phase === "download" && it.progress > 0) return ["Baixando… " + Math.round(Math.min(100, it.progress)) + "%" + cut, ""];
+      return [(it.phase === "download" ? "Baixando…" : "Buscando informações…") + cut, ""];
     }
-    if (it.status === "done") return ["Concluído · " + fmtSize(it.size), "ok"];
+    if (it.status === "done") return ["Concluído · " + fmtSize(it.size) + cut, "ok"];
     if (it.status === "cancelled") return ["Cancelado", ""];
     return [it.error || "Falha no download.", "err"];
   }
@@ -410,18 +676,18 @@ nav button.on { color: var(--accent2); }
       r.st = it.status;
       r.acts.textContent = "";
       if (it.status === "waiting" || it.status === "downloading") {
-        r.acts.appendChild(iconBtn("x", "Cancelar", () => { try { Android.cancel(it.id); } catch (e) {} qLoop(); }));
+        r.acts.appendChild(iconBtn("x", "Cancelar", () => { call(() => Android.cancel(it.id)); qLoop(); }));
       } else if (it.status === "done") {
-        r.acts.appendChild(iconBtn("open", "Abrir", () => Android.open(it.uri, it.mime)));
+        r.acts.appendChild(iconBtn("play", "Reproduzir", () => Android.play(it.uri, it.mime, it.title || it.filename)));
         r.acts.appendChild(iconBtn("share", "Compartilhar", () => Android.share(it.uri, it.mime)));
       } else {
-        r.acts.appendChild(iconBtn("retry", "Tentar de novo", () => { try { Android.retry(it.id); } catch (e) {} qLoop(); }));
+        r.acts.appendChild(iconBtn("retry", "Tentar de novo", () => { call(() => Android.retry(it.id)); qLoop(); }));
       }
     }
   }
   function refreshQueue() {
     let items = [];
-    if (hasBridge) { try { items = JSON.parse(Android.queue()); } catch (e) { items = []; } }
+    if (hasBridge) items = call(() => JSON.parse(Android.queue()), []);
     const list = $("qList");
     const live = {};
     items.slice().reverse().forEach((it) => {
@@ -469,6 +735,7 @@ nav button.on { color: var(--accent2); }
   function sheet(title, text, buttons) {
     $("sTitle").textContent = title;
     $("sText").textContent = text;
+    $("sText").hidden = !text;
     const box = $("sBtns");
     box.textContent = "";
     buttons.forEach(([label, cls, fn]) => {
@@ -481,16 +748,16 @@ nav button.on { color: var(--accent2); }
   }
 
   /* ---------- histórico: arquivos ---------- */
+  function isVideoMime(m) { return (m || "").indexOf("video") === 0; }
   function askDelete(it) {
     sheet("Remover download", it.title || it.filename, [
       ["Excluir arquivo e histórico", "danger", () => {
-        let r = "ok";
-        try { r = Android.remove(it.id, true); } catch (e) {}
+        const r = call(() => Android.remove(it.id, true), "ok");
         toast(r === "file_kept" ? "Não foi possível apagar o arquivo. Removido só do histórico." : "Arquivo excluído");
         renderHist();
       }],
       ["Remover só do histórico", "", () => {
-        try { Android.remove(it.id, false); } catch (e) {}
+        call(() => Android.remove(it.id, false));
         toast("Removido do histórico");
         renderHist();
       }],
@@ -500,8 +767,7 @@ nav button.on { color: var(--accent2); }
   function renderFiles() {
     const list = $("hList");
     list.textContent = "";
-    let items = [];
-    try { items = JSON.parse(Android.history()); } catch (e) { items = []; }
+    const items = call(() => JSON.parse(Android.history()), []);
     $("hEmpty").hidden = items.length > 0;
     items.forEach((it) => {
       const row = el("div", "item" + (it.exists ? "" : " gone"));
@@ -520,11 +786,12 @@ nav button.on { color: var(--accent2); }
       const meta = (it.format || "").toUpperCase() + " · " + fmtSize(it.size) + " · " + fmtDate(it.date);
       info.appendChild(el("div", "im", it.exists ? meta : "Arquivo não está mais no aparelho"));
       const acts = el("div", "iacts");
+      if (it.exists && isVideoMime(it.mime)) acts.appendChild(iconBtn("whatsapp", "Preparar para Status", () => setWaSource(it.uri, it.title || it.filename)));
       if (it.exists) acts.appendChild(iconBtn("share", "Compartilhar", () => Android.share(it.uri, it.mime)));
       acts.appendChild(iconBtn("trash", "Remover", () => askDelete(it)));
       row.append(th, info, acts);
       row.addEventListener("click", () => {
-        if (it.exists) Android.open(it.uri, it.mime);
+        if (it.exists) Android.play(it.uri, it.mime, it.title || it.filename);
         else toast("O arquivo não está mais no aparelho.");
       });
       list.appendChild(row);
@@ -536,8 +803,7 @@ nav button.on { color: var(--accent2); }
   function renderLinks() {
     const list = $("lList");
     list.textContent = "";
-    let items = [];
-    try { items = JSON.parse(Android.links()); } catch (e) { items = []; }
+    const items = call(() => JSON.parse(Android.links()), []);
     $("lEmpty").hidden = items.length > 0;
     $("lCount").textContent = items.length ? items.length + (items.length === 1 ? " link" : " links") : "";
     $("lClear").hidden = items.length === 0;
@@ -550,16 +816,13 @@ nav button.on { color: var(--accent2); }
       info.appendChild(el("div", "im", it.url));
       info.appendChild(el("div", "im", (it.host || "") + " · " + (STATUS_LABEL[it.status] || it.status) + " · " + fmtDate(it.date)));
       const acts = el("div", "iacts");
-      acts.appendChild(iconBtn("copy", "Copiar link", () => { try { Android.copy(it.url); } catch (e) {} }));
+      acts.appendChild(iconBtn("copy", "Copiar link", () => call(() => Android.copy(it.url))));
       acts.appendChild(iconBtn("retry", "Baixar de novo", () => {
         const f = it.format === "mp3" ? "mp3" : "mp4";
-        const ids = enqueue([it.url], f, it.quality || qual[f]);
+        const ids = enqueue([it.url], f, it.quality || qual[f], "", "");
         if (ids.length) toast("Adicionado à fila");
       }));
-      acts.appendChild(iconBtn("trash", "Remover", () => {
-        try { Android.deleteLink(it.id); } catch (e) {}
-        renderLinks();
-      }));
+      acts.appendChild(iconBtn("trash", "Remover", () => { call(() => Android.deleteLink(it.id)); renderLinks(); }));
       row.append(th, info, acts);
       list.appendChild(row);
     });
@@ -571,27 +834,282 @@ nav button.on { color: var(--accent2); }
     if (hsub === "files") renderFiles(); else renderLinks();
   }
 
-  function showTab(t) {
-    tab = t;
-    $("view-dl").classList.toggle("active", t === "dl");
-    $("view-hist").classList.toggle("active", t === "hist");
-    $("tab-dl").classList.toggle("on", t === "dl");
-    $("tab-hist").classList.toggle("on", t === "hist");
-    document.querySelector(".scroll").scrollTop = 0;
-    if (t === "hist") renderHist(); else qLoop();
+  /* ---------- WhatsApp: preparar ---------- */
+  const SPLITS = [["30", "30 s"], ["60", "60 s"], ["0", "Não dividir"]];
+  const RATIOS = [["keep", "Manter proporção"], ["vertical", "Vertical 9:16"]];
+  function renderWaChips() {
+    [["waSplitChips", SPLITS, "waSplit"], ["waRatioChips", RATIOS, "waRatio"]].forEach(([id, opts, key]) => {
+      const box = $(id);
+      box.textContent = "";
+      opts.forEach(([v, label]) => {
+        const b = el("button", String(settings[key]) === v ? "on" : "", label);
+        b.type = "button";
+        b.addEventListener("click", () => { const p = {}; p[key] = v; saveSettings(p); renderWaChips(); });
+        box.appendChild(b);
+      });
+    });
+  }
+  function setWaSource(uri, title) {
+    waSrc = { uri: uri, title: title };
+    $("waSrcLabel").textContent = "Vídeo escolhido";
+    $("waSrcName").textContent = title;
+    $("waGo").disabled = false;
+    $("waDone").hidden = true;
+    showTab("wa");
+    setWsub("prep");
+  }
+  window.onPrepare = function (uri, title) { setWaSource(uri, title); };
+  function waFromHistory() {
+    const items = call(() => JSON.parse(Android.history()), []).filter((x) => x.exists && isVideoMime(x.mime)).slice(0, 8);
+    if (!items.length) { toast("Nenhum vídeo baixado ainda."); return; }
+    const buttons = items.map((x) => [(x.title || x.filename).slice(0, 60), "", () => setWaSource(x.uri, x.title || x.filename)]);
+    buttons.push(["Cancelar", "", null]);
+    sheet("Escolha o vídeo", "", buttons);
+  }
+  function waRun() {
+    if (!waSrc) return;
+    $("waDone").hidden = true;
+    $("waOut").textContent = "";
+    $("waProg").hidden = false;
+    $("waBar").classList.add("indet");
+    $("waFill").style.width = "";
+    $("waNote").textContent = "Iniciando…";
+    $("waGo").disabled = true;
+    const split = parseInt(settings.waSplit, 10) || 0;
+    const id = call(() => Android.prepareWhatsApp(waSrc.uri, waSrc.title, split, settings.waRatio), "");
+    if (!id) { waFail("Não foi possível iniciar a conversão."); return; }
+    waTask = id;
+    waPoll(id);
+  }
+  function waFail(msg) {
+    $("waProg").hidden = true;
+    $("waGo").disabled = !waSrc;
+    sheet("Não foi possível preparar", msg, [["Ok", "", null]]);
+  }
+  function waPoll(id) {
+    clearTimeout(waTimer);
+    const j = call(() => JSON.parse(Android.taskStatus(id)), null);
+    if (!j) return waFail("Não foi possível ler o andamento.");
+    if (j.status === "error") return waFail(j.error || "Falha na conversão.");
+    if (j.status === "done") return waDone(j);
+    const pct = j.progress || 0;
+    $("waBar").classList.toggle("indet", pct <= 0);
+    $("waFill").style.width = pct > 0 ? pct + "%" : "";
+    $("waNote").textContent = (j.note || "Processando…") + (pct > 0 ? " " + pct + "%" : "");
+    waTimer = setTimeout(() => waPoll(id), 600);
+  }
+  function waDone(j) {
+    $("waProg").hidden = true;
+    $("waGo").disabled = false;
+    const outs = j.outputs || [];
+    waUris = outs.map((o) => o.uri);
+    $("waDoneTitle").textContent = outs.length + (outs.length === 1 ? " vídeo pronto" : " partes prontas");
+    const box = $("waOut");
+    box.textContent = "";
+    outs.forEach((o) => {
+      const row = el("div", "item");
+      const th = el("div", "ithumb");
+      th.innerHTML = ic("film");
+      const info = el("div", "iinfo");
+      info.appendChild(el("div", "it", o.name));
+      info.appendChild(el("div", "im", fmtSize(o.size)));
+      const acts = el("div", "iacts");
+      acts.appendChild(iconBtn("play", "Reproduzir", () => Android.play(o.uri, o.mime, o.name)));
+      acts.appendChild(iconBtn("share", "Compartilhar", () => Android.share(o.uri, o.mime)));
+      row.append(th, info, acts);
+      box.appendChild(row);
+    });
+    $("waDone").hidden = false;
+    toast("Pronto para o Status");
   }
 
+  /* ---------- WhatsApp: status salvos ---------- */
+  function renderStatuses() {
+    const info = call(() => JSON.parse(Android.statusInfo()), { granted: false });
+    $("stSetup").hidden = info.granted;
+    $("stBar").hidden = !info.granted;
+    const list = $("stList");
+    list.textContent = "";
+    $("stEmpty").hidden = true;
+    if (!info.granted) return;
+    const items = call(() => JSON.parse(Android.statuses()), []);
+    $("stCount").textContent = items.length + (items.length === 1 ? " status" : " status");
+    $("stEmpty").hidden = items.length > 0;
+    const thumbs = [];
+    items.forEach((it) => {
+      const video = isVideoMime(it.mime);
+      const row = el("div", "item");
+      const th = el("div", "ithumb");
+      th.innerHTML = ic(video ? "film" : "image");
+      const img = document.createElement("img");
+      img.alt = "";
+      img.hidden = true;
+      th.appendChild(img);
+      thumbs.push({ it: it, img: img });
+      const meta = el("div", "iinfo");
+      meta.appendChild(el("div", "it", (video ? "Vídeo" : "Imagem") + " · " + fmtSize(it.size)));
+      meta.appendChild(el("div", "im", fmtDate(it.date)));
+      const acts = el("div", "iacts");
+      acts.appendChild(iconBtn(video ? "play" : "open", video ? "Reproduzir" : "Ver", () => {
+        if (video) Android.play(it.uri, it.mime, it.name); else Android.open(it.uri, it.mime);
+      }));
+      acts.appendChild(iconBtn("download", "Salvar", () => {
+        const ok = call(() => Android.saveStatus(it.uri, it.name, it.mime), false);
+        toast(ok ? "Salvo na galeria (Baixador/Status)" : "Não foi possível salvar.");
+      }));
+      row.append(th, meta, acts);
+      row.addEventListener("click", () => { if (video) Android.play(it.uri, it.mime, it.name); else Android.open(it.uri, it.mime); });
+      list.appendChild(row);
+    });
+    let i = 0;
+    (function next() {
+      if (i >= thumbs.length || tab !== "wa" || wsub !== "stat") return;
+      const t = thumbs[i++];
+      const d = call(() => Android.statusThumb(t.it.uri, t.it.mime), "");
+      if (d) { t.img.src = d; t.img.hidden = false; }
+      setTimeout(next, 25);
+    })();
+  }
+  window.onStatusFolder = function () { renderStatuses(); };
+  function setWsub(s) {
+    wsub = s;
+    $("waPrep").hidden = s !== "prep";
+    $("waStat").hidden = s !== "stat";
+    document.querySelectorAll("#waSeg button").forEach((b) => b.classList.toggle("on", b.dataset.w === s));
+    if (s === "stat") renderStatuses();
+  }
+
+  /* ---------- ajustes ---------- */
+  function renderSettings() {
+    document.querySelectorAll("#cfgTheme button").forEach((b) => b.classList.toggle("on", b.dataset.t === settings.theme));
+    document.querySelectorAll("#cfgFmt button").forEach((b) => b.classList.toggle("on", b.dataset.f === settings.defaultFormat));
+    $("cfgFolder").textContent = settings.folderName ? settings.folderName : "Downloads (padrão do Android)";
+    $("swOpen").setAttribute("aria-checked", settings.openFolder ? "true" : "false");
+    const box = $("cfgQ");
+    box.textContent = "";
+    const f = settings.defaultFormat === "mp3" ? "mp3" : "mp4";
+    QUALS[f].forEach(([v, label]) => {
+      const b = el("button", settings.defaultQuality === v ? "on" : "", label);
+      b.type = "button";
+      b.addEventListener("click", () => { saveSettings({ defaultQuality: v }); renderSettings(); });
+      box.appendChild(b);
+    });
+  }
+  window.onSettings = function () { loadSettings(); renderSettings(); };
+
+  /* ---------- admin ---------- */
+  function admState() { return call(() => JSON.parse(Android.adminState()), { hasPin: false, unlocked: false }); }
+  function adminEnter() {
+    const s = admState();
+    $("admSetup").hidden = s.hasPin;
+    $("admLogin").hidden = !s.hasPin || s.unlocked;
+    $("admMain").hidden = !s.unlocked;
+    if (s.unlocked) renderAdmin();
+  }
+  function kv(box, k, v) {
+    const r = el("div", "kv");
+    r.append(el("span", "", k), el("span", "", String(v)));
+    box.appendChild(r);
+  }
+  function renderAdmin() {
+    const m = call(() => JSON.parse(Android.adminMetrics()), null);
+    if (!m) { adminEnter(); return; }
+    const cards = $("admCards");
+    cards.textContent = "";
+    [[m.total, "Downloads"], [m.today, "Hoje"], [m.week, "Últimos 7 dias"], [m.errors, "Falhas"], [m.trims, "Cortes"], [m.whatsapp, "Status WhatsApp"]].forEach(([n, label]) => {
+      const c = el("div", "stat");
+      c.append(el("b", "", String(n)), el("span", "", label));
+      cards.appendChild(c);
+    });
+    const days = $("admDays");
+    days.textContent = "";
+    const max = Math.max.apply(null, m.days.map((d) => d.n).concat([1]));
+    m.days.forEach((d) => {
+      const col = el("div", "bcol");
+      const bar = el("i");
+      bar.style.height = Math.round((d.n / max) * 80) + "%";
+      col.append(el("span", "", String(d.n)), bar, el("span", "", d.d));
+      days.appendChild(col);
+    });
+    const nets = $("admNets");
+    nets.textContent = "";
+    if (!m.networks.length) nets.appendChild(el("div", "im", "Sem downloads registrados ainda."));
+    const nmax = Math.max.apply(null, m.networks.map((n) => n.n).concat([1]));
+    m.networks.forEach((n) => {
+      const r = el("div", "nrow");
+      const top = el("div", "kv");
+      top.style.border = "0";
+      top.style.padding = "0";
+      top.append(el("span", "", n.name), el("span", "", String(n.n)));
+      const nb = el("div", "nb");
+      const fill = el("i");
+      fill.style.width = Math.round((n.n / nmax) * 100) + "%";
+      nb.appendChild(fill);
+      r.append(top, nb);
+      nets.appendChild(r);
+    });
+    const sp = $("admSpace");
+    sp.textContent = "";
+    kv(sp, "Arquivos baixados", m.files + " · " + fmtSize(m.filesBytes));
+    kv(sp, "Cache do app", fmtSize(m.cacheBytes));
+    kv(sp, "Armazenamento livre", fmtSize(m.freeBytes) + " de " + fmtSize(m.totalBytes));
+    kv(sp, "Formatos", "MP4 " + m.mp4 + " · MP3 " + m.mp3);
+    const er = $("admErrs");
+    er.textContent = "";
+    if (!m.recentErrors.length) er.appendChild(el("div", "im", "Nenhuma falha registrada."));
+    m.recentErrors.forEach((e) => {
+      const r = el("div", "errrow");
+      r.appendChild(el("span", "", e.msg || "Falha sem detalhes"));
+      r.appendChild(el("small", "", e.host + " · " + fmtDate(e.t)));
+      er.appendChild(r);
+    });
+    const ap = $("admApp");
+    ap.textContent = "";
+    kv(ap, "Versão do app", m.version + " (" + m.versionCode + ")");
+    kv(ap, "Sistema", m.android);
+    kv(ap, "Aparelho", m.device);
+    kv(ap, "Arquitetura", m.abi || "—");
+    kv(ap, "Estatísticas online", m.remote ? "Ativas" : "Desativadas (só dados locais)");
+    $("admUrl").value = call(() => Android.adminGetUrl(), "");
+  }
+  function admExplain(res) {
+    if (res === "bad") toast("Senha incorreta.");
+    else if (res.indexOf("locked:") === 0) toast("Muitas tentativas. Aguarde " + res.split(":")[1] + " s.");
+    else if (res === "short") toast("A senha precisa ter pelo menos 4 caracteres.");
+    else toast("Não foi possível concluir.");
+  }
+
+  function showTab(t) {
+    if (tab === "admin" && t !== "admin") call(() => Android.adminLock());
+    tab = t;
+    ["dl", "hist", "wa", "cfg", "admin"].forEach((n) => {
+      $("view-" + n).classList.toggle("active", t === n);
+    });
+    ["dl", "hist", "wa", "cfg"].forEach((n) => {
+      $("tab-" + n).classList.toggle("on", t === n || (t === "admin" && n === "cfg"));
+    });
+    document.querySelector(".scroll").scrollTop = 0;
+    if (t === "hist") renderHist();
+    else if (t === "dl") qLoop();
+    else if (t === "wa") { renderWaChips(); if (wsub === "stat") renderStatuses(); }
+    else if (t === "cfg") { loadSettings(); renderSettings(); }
+  }
+
+  /* ---------- início ---------- */
+  loadSettings();
+  applyTheme();
+  fmt = settings.defaultFormat === "mp3" ? "mp3" : "mp4";
+  const okQ = QUALS[fmt].some((q) => q[0] === settings.defaultQuality);
+  qual[fmt] = okQ ? settings.defaultQuality : QUALS[fmt][0][0];
   fillIcons(document);
-  setFormat("mp4");
+  setFormat(fmt);
   syncInput();
   qLoop();
 
   ta.addEventListener("input", syncInput);
   $("clear").addEventListener("click", () => { setUrl(""); ta.focus(); });
   $("paste").addEventListener("click", () => {
-    let t = "";
-    try { t = Android.paste(); } catch (e) {}
-    const found = allUrls(t);
+    const found = allUrls(call(() => Android.paste(), ""));
     if (found.length) { addLinks(found); lastClip = found[0]; $("clipBanner").hidden = true; }
     else toast("Copie um link primeiro.");
   });
@@ -599,17 +1117,85 @@ nav button.on { color: var(--accent2); }
   $("clipX").addEventListener("click", () => { $("clipBanner").hidden = true; });
   document.querySelectorAll("#fmtSeg button").forEach((b) => b.addEventListener("click", () => setFormat(b.dataset.f)));
   $("go").addEventListener("click", startQueue);
-  $("qClear").addEventListener("click", () => { try { Android.clearFinished(); } catch (e) {} qLoop(); });
-  $("tab-dl").addEventListener("click", () => showTab("dl"));
-  $("tab-hist").addEventListener("click", () => showTab("hist"));
+  $("qClear").addEventListener("click", () => { call(() => Android.clearFinished()); qLoop(); });
+
+  ["dl", "hist", "wa", "cfg"].forEach((n) => $("tab-" + n).addEventListener("click", () => showTab(n)));
   document.querySelectorAll("#hSeg button").forEach((b) => b.addEventListener("click", () => { hsub = b.dataset.h; renderHist(); }));
+  $("hPick").addEventListener("click", () => call(() => Android.pickFile("play")));
   $("lClear").addEventListener("click", () => {
     sheet("Limpar histórico de links", "Todos os links salvos serão removidos deste aparelho. Os arquivos baixados não são apagados.", [
-      ["Limpar tudo", "danger", () => { try { Android.clearLinks(); } catch (e) {} renderLinks(); toast("Histórico de links limpo"); }],
+      ["Limpar tudo", "danger", () => { call(() => Android.clearLinks()); renderLinks(); toast("Histórico de links limpo"); }],
       ["Cancelar", "", null]
     ]);
   });
-  $("mailBtn").addEventListener("click", () => { try { Android.mail("matheusrichard466@gmail.com"); } catch (e) {} });
+
+  document.querySelectorAll("#waSeg button").forEach((b) => b.addEventListener("click", () => setWsub(b.dataset.w)));
+  $("waFromHist").addEventListener("click", waFromHistory);
+  $("waFromDevice").addEventListener("click", () => call(() => Android.pickFile("wa")));
+  $("waGo").addEventListener("click", waRun);
+  $("waCancel").addEventListener("click", () => { call(() => Android.cancelTask(waTask)); });
+  $("waShare").addEventListener("click", () => call(() => Android.shareMany(JSON.stringify(waUris), "video/mp4", "com.whatsapp")));
+  $("waOpen").addEventListener("click", () => call(() => Android.openWhatsApp()));
+  $("stPick").addEventListener("click", () => call(() => Android.pickStatusFolder()));
+  $("stChange").addEventListener("click", () => call(() => Android.pickStatusFolder()));
+
+  document.querySelectorAll("#cfgTheme button").forEach((b) => b.addEventListener("click", () => {
+    saveSettings({ theme: b.dataset.t });
+    applyTheme();
+    renderSettings();
+  }));
+  document.querySelectorAll("#cfgFmt button").forEach((b) => b.addEventListener("click", () => {
+    saveSettings({ defaultFormat: b.dataset.f, defaultQuality: b.dataset.f === "mp3" ? "192" : "best" });
+    renderSettings();
+  }));
+  $("cfgPick").addEventListener("click", () => call(() => Android.pickFolder()));
+  $("cfgReset").addEventListener("click", () => {
+    call(() => Android.clearFolder());
+    settings.folderUri = "";
+    settings.folderName = "";
+    renderSettings();
+    toast("Voltou para a pasta Downloads padrão");
+  });
+  $("cfgOpen").addEventListener("click", () => call(() => Android.openFolder()));
+  $("swOpen").addEventListener("click", () => {
+    saveSettings({ openFolder: !settings.openFolder });
+    renderSettings();
+  });
+  $("cfgAdmin").addEventListener("click", () => { showTab("admin"); adminEnter(); });
+  $("admBack").addEventListener("click", () => showTab("cfg"));
+  $("admCreate").addEventListener("click", () => {
+    const a = $("admNew").value, b = $("admNew2").value;
+    if (a.length < 4) { toast("A senha precisa ter pelo menos 4 caracteres."); return; }
+    if (a !== b) { toast("As senhas não são iguais."); return; }
+    if (call(() => Android.adminSetPin(a), false)) { $("admNew").value = ""; $("admNew2").value = ""; adminEnter(); toast("Senha criada"); }
+    else toast("Não foi possível criar a senha.");
+  });
+  $("admEnter").addEventListener("click", () => {
+    const res = call(() => Android.adminLogin($("admPin").value), "bad");
+    $("admPin").value = "";
+    if (res === "ok") adminEnter(); else admExplain(res);
+  });
+  $("admPin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("admEnter").click(); });
+  $("admLock").addEventListener("click", () => { call(() => Android.adminLock()); adminEnter(); toast("Painel bloqueado"); });
+  $("admClear").addEventListener("click", () => {
+    sheet("Limpar métricas locais", "Apaga os contadores deste aparelho (downloads, falhas, cortes). Os arquivos e o histórico não são apagados.", [
+      ["Limpar métricas", "danger", () => { call(() => Android.adminClearMetrics()); renderAdmin(); toast("Métricas limpas"); }],
+      ["Cancelar", "", null]
+    ]);
+  });
+  $("admChange").addEventListener("click", () => {
+    const res = call(() => Android.adminChangePin($("admOld").value, $("admNew3").value), "bad");
+    if (res === "ok") { $("admOld").value = ""; $("admNew3").value = ""; toast("Senha alterada"); } else admExplain(res);
+  });
+  $("admUrlSave").addEventListener("click", () => {
+    const ok = call(() => Android.adminSetUrl($("admUrl").value), false);
+    toast(ok ? "Link salvo" : "O link precisa começar com https://");
+  });
+  $("admUrlOpen").addEventListener("click", () => {
+    if (!$("admUrl").value.trim()) { toast("Salve primeiro o link do painel online."); return; }
+    call(() => Android.adminOpenUrl());
+  });
+  $("mailBtn").addEventListener("click", () => call(() => Android.mail("matheusrichard466@gmail.com")));
   $("sheetBg").addEventListener("click", () => { $("sheet").hidden = true; });
 })();
 </script>
