@@ -176,6 +176,28 @@ details.trim summary svg { width: 18px; height: 18px; }
 .mp-ctl { display: flex; align-items: center; gap: 2px; }
 .mp-play { width: 46px; height: 46px; border-radius: 50%; background: var(--grad); color: #fff; display: grid; place-items: center; }
 .mp-play svg { width: 22px; height: 22px; }
+.mp-artbox { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; background: var(--surface2); display: grid; place-items: center; color: var(--accent); flex: none; position: relative; }
+.mp-artbox img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mp-artbox svg { width: 20px; height: 20px; }
+.mp-top { cursor: pointer; }
+.np { position: fixed; inset: 0; z-index: 35; display: flex; flex-direction: column; padding: 14px 24px calc(22px + env(safe-area-inset-bottom)); background: #0B0D12; color: #fff; overflow: hidden; }
+.np-bg { position: absolute; inset: -50px; background-size: cover; background-position: center; filter: blur(42px) brightness(.5) saturate(1.35); z-index: 0; }
+.np > *:not(.np-bg) { position: relative; z-index: 1; }
+.np .icon-btn { color: #fff; }
+.np-top { display: flex; align-items: center; justify-content: space-between; font-size: .85rem; font-weight: 600; opacity: .95; }
+.np-art { width: min(80vw, 46vh, 360px); aspect-ratio: 1; margin: 22px auto 22px; border-radius: 18px; overflow: hidden; background: rgba(255,255,255,.1); display: grid; place-items: center; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+.np-art img { width: 100%; height: 100%; object-fit: cover; }
+.np-art svg { width: 72px; height: 72px; stroke-width: 1.3; opacity: .6; }
+.np-title { font-size: 1.3rem; font-weight: 700; line-height: 1.25; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.np-sub { opacity: .7; font-size: .9rem; margin-top: 4px; }
+.np input[type=range] { width: 100%; margin: 18px 0 2px; accent-color: #fff; }
+.np .mp-row { color: rgba(255,255,255,.75); font-size: .78rem; }
+.np-ctl { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.np-ctl .icon-btn { width: 48px; height: 48px; }
+.np-ctl .icon-btn svg { width: 26px; height: 26px; }
+.np-ctl .icon-btn.act { color: var(--accent2); }
+.np-play { width: 74px; height: 74px; border-radius: 50%; background: #fff; color: #0B0D12; display: grid; place-items: center; }
+.np-play svg { width: 34px; height: 34px; }
 .about { margin: 22px 0 6px; padding: 16px; text-align: center; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; color: var(--muted); font-size: .85rem; line-height: 1.7; }
 .about b { color: var(--text); }
 .note { color: var(--faint); font-size: .75rem; line-height: 1.5; margin: 22px 2px 0; text-align: center; }
@@ -443,7 +465,7 @@ nav button.on { color: var(--accent2); }
 
       <p class="note">O app envia apenas contagens anônimas de uso (sem links, nomes ou dados pessoais).</p>
       <div class="about">
-        <b>Baixador</b> · versão 7.0<br>
+        <b>Baixador</b> · versão 7.1<br>
         Criado por <b>Matheus Richard</b><br>
         <button id="mailBtn" class="link-btn" type="button">matheusrichard466@gmail.com</button>
       </div>
@@ -518,8 +540,8 @@ nav button.on { color: var(--accent2); }
 </div>
 
 <div id="mini" class="mplayer" hidden>
-  <div class="mp-top">
-    <span class="bi" style="color:var(--accent)" data-ic="music"></span>
+  <div class="mp-top" id="mpTop">
+    <div class="mp-artbox"><span data-ic="music"></span><img id="mpArt" alt="" hidden></div>
     <div id="mpTitle" class="mp-title"></div>
     <button id="mpClose" class="icon-btn" type="button" aria-label="Fechar player"><span data-ic="x"></span></button>
   </div>
@@ -545,6 +567,27 @@ nav button.on { color: var(--accent2); }
 </nav>
 
 <div id="toast" class="toast"></div>
+
+<div id="np" class="np" hidden>
+  <div id="npBg" class="np-bg"></div>
+  <div class="np-top">
+    <button id="npClose" class="icon-btn" type="button" aria-label="Fechar"><span data-ic="chevron"></span></button>
+    <span>Tocando agora</span>
+    <span style="width:36px"></span>
+  </div>
+  <div class="np-art"><span id="npNoArt" data-ic="music"></span><img id="npImg" alt="" hidden></div>
+  <div id="npTitle" class="np-title"></div>
+  <div class="np-sub">Baixador</div>
+  <input id="npSeek" type="range" min="0" max="1000" value="0" aria-label="Posição da música">
+  <div class="mp-row"><span id="npCur">0:00</span><span id="npDur">0:00</span></div>
+  <div class="np-ctl">
+    <button id="npShuffle" class="icon-btn" type="button" aria-label="Aleatório"><span data-ic="shuffle"></span></button>
+    <button id="npPrev" class="icon-btn" type="button" aria-label="Anterior"><span data-ic="prev"></span></button>
+    <button id="npPlay" class="np-play" type="button" aria-label="Tocar ou pausar"></button>
+    <button id="npNext" class="icon-btn" type="button" aria-label="Próxima"><span data-ic="next"></span></button>
+    <button id="npRepeat" class="icon-btn" type="button" aria-label="Repetir"><span data-ic="repeat"></span></button>
+  </div>
+</div>
 
 <div id="sheet" class="sheet" hidden>
   <div id="sheetBg" class="sheet-bg"></div>
@@ -578,6 +621,7 @@ nav button.on { color: var(--accent2); }
     shuffle: '<path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/>',
     repeat: '<path d="m17 1 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 23-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
     lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>',
     whatsapp: '<path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"/>',
     settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
     scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
@@ -1167,7 +1211,17 @@ nav button.on { color: var(--accent2); }
       if (!miniSeeking) $("mpSeek").value = s.dur > 0 ? Math.round((s.pos / s.dur) * 1000) : 0;
       $("mpShuffle").classList.toggle("act", !!s.shuffle);
       $("mpRepeat").classList.toggle("act", !!s.repeat);
+      if (miniCoverId !== s.id) {
+        miniCoverId = s.id;
+        $("mpArt").hidden = true;
+        const want = s.id;
+        coverAsync(want, 96, (d) => { if (miniCoverId === want) { $("mpArt").src = d; $("mpArt").hidden = false; } });
+      }
+    } else {
+      miniCoverId = "";
+      if (!$("np").hidden) closeNp();
     }
+    if (!$("np").hidden) updateNp(s);
     highlightNow();
   }
   function playMusic(idx) {
@@ -1187,6 +1241,10 @@ nav button.on { color: var(--accent2); }
       row.dataset.id = it.id;
       const th = el("div", "ithumb");
       th.innerHTML = ic("music");
+      const art = document.createElement("img");
+      art.alt = "";
+      art.hidden = true;
+      th.appendChild(art);
       const info = el("div", "iinfo");
       info.appendChild(el("div", "it", it.title || it.filename));
       const meta = el("div", "im", it.duration > 0 ? clock(it.duration) : "—");
@@ -1200,6 +1258,7 @@ nav button.on { color: var(--accent2); }
       row.addEventListener("click", () => playMusic(idx));
       list.appendChild(row);
       metas.push({ it: it, meta: meta });
+      setTimeout(() => coverAsync(it.id, 120, (d) => { art.src = d; art.hidden = false; }), idx * 30);
     });
     highlightNow();
     let i = 0;
@@ -1213,6 +1272,72 @@ nav button.on { color: var(--accent2); }
       setTimeout(next, 15);
     })();
   }
+  /* ---------- capas e "Tocando agora" ---------- */
+  const coverCache = {};
+  function coverAsync(id, px, cb) {
+    if (!id || !hasBridge) return;
+    const key = id + ":" + px;
+    if (coverCache[key]) { cb(coverCache[key]); return; }
+    let tries = 0;
+    (function attempt() {
+      const d = call(() => Android.cover(id, px), "");
+      if (d) { coverCache[key] = d; cb(d); }
+      else if (++tries < 6) setTimeout(attempt, 1500);
+    })();
+  }
+  let miniCoverId = "", npCoverId = "", npSeeking = false;
+  function openNp() {
+    if (!musicSt.active) return;
+    npCoverId = "";
+    $("np").hidden = false;
+    updateNp(musicSt);
+  }
+  function closeNp() { $("np").hidden = true; }
+  function updateNp(s) {
+    if (!s.active) return;
+    $("npTitle").textContent = s.title || "Reproduzindo";
+    $("npPlay").innerHTML = ic(s.playing ? "pause" : "play");
+    $("npCur").textContent = clock(s.pos / 1000);
+    $("npDur").textContent = clock(s.dur / 1000);
+    if (!npSeeking) $("npSeek").value = s.dur > 0 ? Math.round((s.pos / s.dur) * 1000) : 0;
+    $("npShuffle").classList.toggle("act", !!s.shuffle);
+    $("npRepeat").classList.toggle("act", !!s.repeat);
+    if (npCoverId !== s.id) {
+      npCoverId = s.id;
+      $("npImg").hidden = true;
+      $("npNoArt").hidden = false;
+      $("npBg").style.backgroundImage = "";
+      const want = s.id;
+      coverAsync(want, 512, (d) => {
+        if (npCoverId !== want) return;
+        $("npImg").src = d;
+        $("npImg").hidden = false;
+        $("npNoArt").hidden = true;
+        $("npBg").style.backgroundImage = 'url("' + d + '")';
+      });
+    }
+  }
+  window.onBack = function () {
+    if (!$("np").hidden) { closeNp(); return true; }
+    if (!$("sheet").hidden) { $("sheet").hidden = true; return true; }
+    if (tab === "admin") { showTab("cfg"); return true; }
+    if (tab !== "dl") { showTab("dl"); return true; }
+    return false;
+  };
+  $("mpTop").addEventListener("click", (e) => { if (!e.target.closest("button")) openNp(); });
+  $("npClose").addEventListener("click", closeNp);
+  $("npPlay").addEventListener("click", () => { call(() => Android.musicToggle()); setTimeout(pollMusic, 150); });
+  $("npNext").addEventListener("click", () => { call(() => Android.musicNext()); setTimeout(pollMusic, 200); });
+  $("npPrev").addEventListener("click", () => { call(() => Android.musicPrev()); setTimeout(pollMusic, 200); });
+  $("npShuffle").addEventListener("click", () => { call(() => Android.musicShuffle(!musicSt.shuffle)); setTimeout(pollMusic, 150); });
+  $("npRepeat").addEventListener("click", () => { call(() => Android.musicRepeat(!musicSt.repeat)); setTimeout(pollMusic, 150); });
+  $("npSeek").addEventListener("input", () => { npSeeking = true; $("npCur").textContent = clock(($("npSeek").value / 1000) * miniDur / 1000); });
+  $("npSeek").addEventListener("change", () => {
+    call(() => Android.musicSeek(Math.round(($("npSeek").value / 1000) * miniDur)));
+    npSeeking = false;
+    setTimeout(pollMusic, 150);
+  });
+
   (function musicLoop() {
     if (document.visibilityState === "visible" && hasBridge) pollMusic();
     setTimeout(musicLoop, 500);

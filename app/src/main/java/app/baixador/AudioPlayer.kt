@@ -14,13 +14,29 @@ import org.json.JSONObject
 
 object AudioPlayer {
 
+    class Info(
+        val active: Boolean,
+        val id: String,
+        val title: String,
+        val playing: Boolean,
+        val pos: Long,
+        val dur: Long
+    )
+
     private val main = Handler(Looper.getMainLooper())
     private var player: ExoPlayer? = null
     private var titles: List<String> = emptyList()
     private var ids: List<String> = emptyList()
+    private var resumeAfterVideo = false
 
     @Volatile
     private var snapshot: String = "{\"active\":false}"
+
+    @Volatile
+    var playingNow = false
+
+    @Volatile
+    var listener: (() -> Unit)? = null
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -38,10 +54,12 @@ object AudioPlayer {
         val p = ExoPlayer.Builder(ctx.applicationContext)
             .setAudioAttributes(attrs, true)
             .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         p.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
                 publish()
+                listener?.invoke()
                 if (player.isPlaying) {
                     main.removeCallbacks(ticker)
                     main.post(ticker)
@@ -56,10 +74,12 @@ object AudioPlayer {
         val p = player
         if (p == null || p.mediaItemCount == 0) {
             snapshot = "{\"active\":false}"
+            playingNow = false
             return
         }
         val idx = p.currentMediaItemIndex
         val dur = p.duration
+        playingNow = p.isPlaying
         snapshot = JSONObject()
             .put("active", true)
             .put("index", idx)
@@ -75,6 +95,21 @@ object AudioPlayer {
     }
 
     fun state(): String = snapshot
+
+    fun info(): Info {
+        val p = player
+        if (p == null || p.mediaItemCount == 0) return Info(false, "", "", false, 0L, 0L)
+        val idx = p.currentMediaItemIndex
+        val dur = p.duration
+        return Info(
+            true,
+            ids.getOrElse(idx) { "" },
+            titles.getOrElse(idx) { "" },
+            p.isPlaying,
+            p.currentPosition,
+            if (dur > 0) dur else 0L
+        )
+    }
 
     fun play(ctx: Context, listJson: String, start: Int) {
         val arr = try {
@@ -92,14 +127,17 @@ object AudioPlayer {
             t.add(o.optString("title"))
             i.add(o.optString("id"))
         }
+        val app = ctx.applicationContext
         main.post {
-            val p = ensure(ctx)
+            val p = ensure(app)
             titles = t
             ids = i
+            resumeAfterVideo = false
             p.setMediaItems(uris.map { MediaItem.fromUri(Uri.parse(it)) }, start.coerceIn(0, uris.size - 1), 0L)
             p.prepare()
             p.playWhenReady = true
             publish()
+            PlaybackService.start(app)
         }
     }
 
@@ -118,10 +156,38 @@ object AudioPlayer {
         }
     }
 
+    fun resume() {
+        main.post {
+            val p = player ?: return@post
+            if (p.playbackState == Player.STATE_ENDED) p.seekTo(0, 0L)
+            p.play()
+            publish()
+        }
+    }
+
     fun pause() {
         main.post {
             player?.pause()
             publish()
+        }
+    }
+
+    fun pauseForVideo() {
+        main.post {
+            val p = player
+            resumeAfterVideo = p?.isPlaying == true
+            p?.pause()
+            publish()
+        }
+    }
+
+    fun resumeAfterVideo() {
+        main.post {
+            if (resumeAfterVideo) {
+                resumeAfterVideo = false
+                player?.play()
+                publish()
+            }
         }
     }
 
@@ -165,6 +231,7 @@ object AudioPlayer {
             player?.stop()
             player?.clearMediaItems()
             publish()
+            listener?.invoke()
         }
     }
 
@@ -174,6 +241,7 @@ object AudioPlayer {
             player?.release()
             player = null
             publish()
+            listener?.invoke()
         }
     }
 }

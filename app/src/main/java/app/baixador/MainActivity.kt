@@ -68,7 +68,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing) AudioPlayer.release()
+        if (isFinishing && !AudioPlayer.playingNow) AudioPlayer.release()
         super.onDestroy()
     }
 
@@ -77,6 +77,17 @@ class MainActivity : Activity() {
         if (hasFocus && ::web.isInitialized) {
             val text = clipText()
             js("window.onClipboard&&window.onClipboard(${JSONObject.quote(text)})")
+        }
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onBackPressed() {
+        if (!::web.isInitialized) {
+            super.onBackPressed()
+            return
+        }
+        web.evaluateJavascript("(window.onBack?window.onBack():false)") { r ->
+            if (r != "true") super@MainActivity.onBackPressed()
         }
     }
 
@@ -428,8 +439,12 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun musicPlay(listJson: String, start: Int) {
+            runOnUiThread { askNotificationPermission() }
             AudioPlayer.play(applicationContext, listJson, start)
         }
+
+        @JavascriptInterface
+        fun cover(id: String, px: Int): String = Covers.dataUrl(applicationContext, id, px)
 
         @JavascriptInterface
         fun musicToggle() {

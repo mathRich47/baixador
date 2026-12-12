@@ -80,7 +80,7 @@ class PlayerActivity : Activity() {
         }
         currentUri = uri
         isPrivate = uri.startsWith("file:")
-        AudioPlayer.pause()
+        AudioPlayer.pauseForVideo()
         currentTitle = intent.getStringExtra("title")?.takeIf { it.isNotBlank() }
             ?: (Storage.displayName(this, Uri.parse(uri)) ?: "Arquivo")
         var mime = intent.getStringExtra("mime") ?: ""
@@ -432,6 +432,7 @@ class PlayerActivity : Activity() {
         ui.removeCallbacksAndMessages(null)
         player?.release()
         player = null
+        AudioPlayer.resumeAfterVideo()
         super.onDestroy()
     }
 }

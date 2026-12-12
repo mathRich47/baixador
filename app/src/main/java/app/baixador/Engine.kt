@@ -365,6 +365,7 @@ object Engine {
             val mime = if (item.fmt == "mp3") "audio/mpeg" else "video/mp4"
             val size = output.length()
             val uri = Storage.saveDownload(app, output, filename, mime)
+            if (item.fmt == "mp3") Covers.save(app, item.id, item.thumbnail)
 
             FileHistory.add(
                 app,

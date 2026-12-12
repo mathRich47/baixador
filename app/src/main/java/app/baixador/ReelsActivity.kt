@@ -77,7 +77,7 @@ class ReelsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        AudioPlayer.pause()
+        AudioPlayer.pauseForVideo()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
@@ -534,6 +534,7 @@ class ReelsActivity : Activity() {
         ui.removeCallbacksAndMessages(null)
         player?.release()
         player = null
+        AudioPlayer.resumeAfterVideo()
         super.onDestroy()
     }
 }
