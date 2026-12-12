@@ -50,6 +50,7 @@ object Engine {
         @Volatile var mime = ""
         @Volatile var filename = ""
         @Volatile var size = 0L
+        @Volatile var durationSec = 0
         val host: String = Uri.parse(url).host?.removePrefix("www.") ?: ""
         val hasSection: Boolean get() = startSec >= 0 || endSec > 0
 
@@ -321,6 +322,7 @@ object Engine {
             val title = info.title ?: item.id
             item.title = title
             item.thumbnail = info.thumbnail ?: ""
+            item.durationSec = info.duration
             item.phase = "download"
             changed()
             if (item.cancelled) throw CancelledException()
@@ -373,6 +375,7 @@ object Engine {
                     .put("format", item.fmt)
                     .put("quality", item.quality)
                     .put("size", size)
+                    .put("duration", item.durationSec)
                     .put("date", System.currentTimeMillis())
                     .put("uri", uri.toString())
                     .put("mime", mime)

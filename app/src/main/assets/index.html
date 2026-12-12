@@ -155,6 +155,27 @@ details.trim summary svg { width: 18px; height: 18px; }
 .errrow:last-child { border-bottom: 0; }
 .errrow small { color: var(--muted); display: block; }
 .back { display: inline-flex; align-items: center; gap: 6px; color: var(--accent2); font-weight: 600; margin-bottom: 14px; }
+.pills { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 16px; padding-bottom: 4px; scrollbar-width: none; }
+.pills::-webkit-scrollbar { display: none; }
+.pills button { flex: none; padding: 9px 16px; border-radius: 999px; background: var(--surface); border: 1.5px solid var(--line); color: var(--muted); font-weight: 600; font-size: .88rem; }
+.pills button.on { background: var(--grad); color: #fff; border-color: transparent; }
+.vgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.vcard { position: relative; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; background: var(--surface2); border: 1.5px solid var(--line); padding: 0; display: block; width: 100%; text-align: left; }
+.vcard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vcard .vic { position: absolute; inset: 0; display: grid; place-items: center; color: var(--thumb); }
+.vcard .vic svg { width: 40px; height: 40px; stroke-width: 1.5; }
+.vcard .vt { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 10px 9px; background: linear-gradient(transparent, rgba(0,0,0,.78)); color: #fff; font-size: .78rem; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+.vcard .vd { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.62); color: #fff; font-size: .68rem; padding: 3px 8px; border-radius: 99px; }
+.item.now { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,92,255,.18); }
+.icon-btn.act { color: var(--accent2); }
+.mplayer { background: var(--surface); border-top: 1px solid var(--line); padding: 10px 16px 6px; }
+.mp-top { display: flex; align-items: center; gap: 8px; }
+.mp-title { flex: 1; min-width: 0; font-weight: 600; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mplayer input[type=range] { width: 100%; margin: 6px 0 0; accent-color: var(--accent); }
+.mp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .72rem; color: var(--muted); }
+.mp-ctl { display: flex; align-items: center; gap: 2px; }
+.mp-play { width: 46px; height: 46px; border-radius: 50%; background: var(--grad); color: #fff; display: grid; place-items: center; }
+.mp-play svg { width: 22px; height: 22px; }
 .about { margin: 22px 0 6px; padding: 16px; text-align: center; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; color: var(--muted); font-size: .85rem; line-height: 1.7; }
 .about b { color: var(--text); }
 .note { color: var(--faint); font-size: .75rem; line-height: 1.5; margin: 22px 2px 0; text-align: center; }
@@ -241,12 +262,67 @@ nav button.on { color: var(--accent2); }
     <!-- HISTÓRICO -->
     <section id="view-hist" class="view">
       <h2>Histórico</h2>
-      <div id="hSeg" class="seg" style="margin-bottom:16px">
-        <button type="button" data-h="files" class="on">Arquivos</button>
+      <div id="hSeg" class="pills">
+        <button type="button" data-h="videos" class="on">Vídeos</button>
+        <button type="button" data-h="music">Músicas</button>
+        <button type="button" data-h="files">Arquivos</button>
         <button type="button" data-h="links">Links</button>
+        <button type="button" data-h="vault">Privada</button>
       </div>
 
-      <div id="hFiles">
+      <div id="hVideos">
+        <div id="vGrid" class="vgrid"></div>
+        <div id="vEmpty" class="empty" hidden>
+          <span data-ic="film"></span>
+          <b>Nenhum vídeo baixado</b>
+          Os vídeos que você baixar aparecem aqui. Toque em um para navegar entre eles, deslizando para cima ou para baixo.
+        </div>
+      </div>
+
+      <div id="hMusic" hidden>
+        <div id="mActions" class="row2" style="margin:0 0 14px" hidden>
+          <button id="mPlayAll" class="btn2 main" type="button"><span data-ic="play"></span>Tocar tudo</button>
+          <button id="mShuffleAll" class="btn2" type="button"><span data-ic="shuffle"></span>Aleatório</button>
+        </div>
+        <div id="mList"></div>
+        <div id="mEmpty" class="empty" hidden>
+          <span data-ic="music"></span>
+          <b>Nenhuma música baixada</b>
+          Baixe links em MP3 e as músicas aparecem aqui como uma playlist.
+        </div>
+      </div>
+
+      <div id="hVault" hidden>
+        <div id="vSetup" hidden>
+          <p class="sub">Crie uma senha para a pasta privada. Os vídeos movidos para ela somem do histórico e da galeria. A senha fica só neste aparelho e não pode ser recuperada.</p>
+          <div class="card pad">
+            <input id="vNew" class="tin" style="width:100%" type="password" autocomplete="off" placeholder="Nova senha (mínimo 4 caracteres)">
+            <input id="vNew2" class="tin" style="width:100%;margin-top:10px" type="password" autocomplete="off" placeholder="Repita a senha">
+            <button id="vCreate" class="primary" type="button" style="margin-top:16px">Criar senha</button>
+          </div>
+        </div>
+        <div id="vLogin" hidden>
+          <p class="sub">Digite a senha para abrir a pasta privada.</p>
+          <div class="card pad">
+            <input id="vPin" class="tin" style="width:100%" type="password" autocomplete="off" placeholder="Senha">
+            <button id="vEnter" class="primary" type="button" style="margin-top:16px">Abrir</button>
+          </div>
+        </div>
+        <div id="vMain" hidden>
+          <div class="qhead" style="margin-top:0">
+            <b id="vCount"></b>
+            <button id="vLock" class="link-btn" type="button">Bloquear</button>
+          </div>
+          <div id="vList"></div>
+          <div id="vEmpty2" class="empty" hidden>
+            <span data-ic="lock"></span>
+            <b>Pasta privada vazia</b>
+            Em um vídeo da aba Vídeos, toque em "Privada" para esconder o arquivo aqui.
+          </div>
+        </div>
+      </div>
+
+      <div id="hFiles" hidden>
         <button id="hPick" class="btn2" type="button" style="width:100%;margin:0 0 14px"><span data-ic="play"></span>Abrir arquivo do aparelho</button>
         <div id="hList"></div>
         <div id="hEmpty" class="empty" hidden>
@@ -367,7 +443,7 @@ nav button.on { color: var(--accent2); }
 
       <p class="note">O app envia apenas contagens anônimas de uso (sem links, nomes ou dados pessoais).</p>
       <div class="about">
-        <b>Baixador</b> · versão 6.1<br>
+        <b>Baixador</b> · versão 7.0<br>
         Criado por <b>Matheus Richard</b><br>
         <button id="mailBtn" class="link-btn" type="button">matheusrichard466@gmail.com</button>
       </div>
@@ -441,6 +517,26 @@ nav button.on { color: var(--accent2); }
   </div>
 </div>
 
+<div id="mini" class="mplayer" hidden>
+  <div class="mp-top">
+    <span class="bi" style="color:var(--accent)" data-ic="music"></span>
+    <div id="mpTitle" class="mp-title"></div>
+    <button id="mpClose" class="icon-btn" type="button" aria-label="Fechar player"><span data-ic="x"></span></button>
+  </div>
+  <input id="mpSeek" type="range" min="0" max="1000" value="0" aria-label="Posição da música">
+  <div class="mp-row">
+    <span id="mpCur">0:00</span>
+    <div class="mp-ctl">
+      <button id="mpShuffle" class="icon-btn" type="button" aria-label="Aleatório"><span data-ic="shuffle"></span></button>
+      <button id="mpPrev" class="icon-btn" type="button" aria-label="Anterior"><span data-ic="prev"></span></button>
+      <button id="mpPlay" class="mp-play" type="button" aria-label="Tocar ou pausar"></button>
+      <button id="mpNext" class="icon-btn" type="button" aria-label="Próxima"><span data-ic="next"></span></button>
+      <button id="mpRepeat" class="icon-btn" type="button" aria-label="Repetir"><span data-ic="repeat"></span></button>
+    </div>
+    <span id="mpDur">0:00</span>
+  </div>
+</div>
+
 <nav>
   <button id="tab-dl" class="on" type="button"><span data-ic="download"></span>Baixar</button>
   <button id="tab-hist" type="button"><span data-ic="clock"></span>Histórico</button>
@@ -476,6 +572,12 @@ nav button.on { color: var(--accent2); }
     copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     retry: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/>',
     play: '<polygon points="6 4 20 12 6 20 6 4"/>',
+    pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+    prev: '<polygon points="19 20 9 12 19 4 19 20"/><path d="M5 19V5"/>',
+    next: '<polygon points="5 4 15 12 5 20 5 4"/><path d="M19 5v14"/>',
+    shuffle: '<path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/>',
+    repeat: '<path d="m17 1 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 23-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     whatsapp: '<path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"/>',
     settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
     scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
@@ -510,7 +612,7 @@ nav button.on { color: var(--accent2); }
   let settings = Object.assign({}, DEFAULTS);
   let fmt = "mp4";
   const qual = { mp4: "best", mp3: "192" };
-  let lastClip = "", pendingClip = "", tab = "dl", hsub = "files", wsub = "prep", qTimer = null;
+  let lastClip = "", pendingClip = "", tab = "dl", hsub = "videos", wsub = "prep", qTimer = null;
   let waSrc = null, waTimer = null, waTask = "", waUris = [];
 
   const ta = $("url");
@@ -828,10 +930,14 @@ nav button.on { color: var(--accent2); }
     });
   }
   function renderHist() {
-    $("hFiles").hidden = hsub !== "files";
-    $("hLinks").hidden = hsub !== "links";
+    ["Videos", "Music", "Files", "Links", "Vault"].forEach((k) => { $("h" + k).hidden = hsub !== k.toLowerCase(); });
     document.querySelectorAll("#hSeg button").forEach((b) => b.classList.toggle("on", b.dataset.h === hsub));
-    if (hsub === "files") renderFiles(); else renderLinks();
+    if (hsub !== "vault") call(() => Android.vaultLock());
+    if (hsub === "videos") renderVideos();
+    else if (hsub === "music") renderMusic();
+    else if (hsub === "files") renderFiles();
+    else if (hsub === "links") renderLinks();
+    else renderVault();
   }
 
   /* ---------- WhatsApp: preparar ---------- */
@@ -997,6 +1103,177 @@ nav button.on { color: var(--accent2); }
   }
   window.onSettings = function () { loadSettings(); renderSettings(); };
 
+  /* ---------- biblioteca: vídeos ---------- */
+  let vidList = [];
+  function renderVideos() {
+    const grid = $("vGrid");
+    grid.textContent = "";
+    vidList = call(() => JSON.parse(Android.videoList()), []);
+    $("vEmpty").hidden = vidList.length > 0;
+    const cells = [];
+    vidList.forEach((it, idx) => {
+      const card = el("button", "vcard");
+      card.type = "button";
+      const holder = el("div", "vic");
+      holder.innerHTML = ic("film");
+      const img = document.createElement("img");
+      img.alt = "";
+      img.hidden = true;
+      const dur = el("div", "vd", it.duration > 0 ? clock(it.duration) : "");
+      dur.hidden = !(it.duration > 0);
+      card.append(holder, img, el("div", "vt", it.title || it.filename), dur);
+      card.addEventListener("click", () => openReels(idx));
+      grid.appendChild(card);
+      cells.push({ it: it, img: img, dur: dur });
+    });
+    let i = 0;
+    (function next() {
+      if (i >= cells.length || tab !== "hist" || hsub !== "videos") return;
+      const c = cells[i++];
+      const d = call(() => Android.thumb(c.it.uri, c.it.mime || "video/mp4"), "");
+      if (d) { c.img.src = d; c.img.hidden = false; }
+      if (!(c.it.duration > 0)) {
+        const sec = call(() => Android.probeDuration(c.it.id, c.it.uri), 0);
+        if (sec > 0) { c.it.duration = sec; c.dur.textContent = clock(sec); c.dur.hidden = false; }
+      }
+      setTimeout(next, 20);
+    })();
+  }
+  function openReels(idx) {
+    const list = vidList.map((x) => ({ id: x.id, uri: x.uri, title: x.title || x.filename, mime: x.mime || "video/mp4" }));
+    call(() => Android.openReels(JSON.stringify(list), idx, false));
+  }
+
+  /* ---------- biblioteca: músicas ---------- */
+  let musicItems = [], musicSt = { active: false }, miniSeeking = false, miniDur = 0;
+  function highlightNow() {
+    document.querySelectorAll("#mList .item").forEach((row) => {
+      const now = musicSt.active && row.dataset.id === musicSt.id;
+      row.classList.toggle("now", now);
+      const b = row.querySelector('[data-role="pp"]');
+      if (b) b.innerHTML = ic(now && musicSt.playing ? "pause" : "play");
+    });
+  }
+  function pollMusic() {
+    const s = call(() => JSON.parse(Android.musicState()), { active: false });
+    musicSt = s;
+    $("mini").hidden = !s.active;
+    if (s.active) {
+      $("mpTitle").textContent = s.title || "Reproduzindo";
+      $("mpPlay").innerHTML = ic(s.playing ? "pause" : "play");
+      $("mpCur").textContent = clock(s.pos / 1000);
+      $("mpDur").textContent = clock(s.dur / 1000);
+      miniDur = s.dur;
+      if (!miniSeeking) $("mpSeek").value = s.dur > 0 ? Math.round((s.pos / s.dur) * 1000) : 0;
+      $("mpShuffle").classList.toggle("act", !!s.shuffle);
+      $("mpRepeat").classList.toggle("act", !!s.repeat);
+    }
+    highlightNow();
+  }
+  function playMusic(idx) {
+    const list = musicItems.map((x) => ({ id: x.id, uri: x.uri, title: x.title || x.filename }));
+    call(() => Android.musicPlay(JSON.stringify(list), idx));
+    setTimeout(pollMusic, 200);
+  }
+  function renderMusic() {
+    musicItems = call(() => JSON.parse(Android.musicList()), []);
+    const list = $("mList");
+    list.textContent = "";
+    $("mEmpty").hidden = musicItems.length > 0;
+    $("mActions").hidden = musicItems.length === 0;
+    const metas = [];
+    musicItems.forEach((it, idx) => {
+      const row = el("div", "item");
+      row.dataset.id = it.id;
+      const th = el("div", "ithumb");
+      th.innerHTML = ic("music");
+      const info = el("div", "iinfo");
+      info.appendChild(el("div", "it", it.title || it.filename));
+      const meta = el("div", "im", it.duration > 0 ? clock(it.duration) : "—");
+      info.appendChild(meta);
+      const acts = el("div", "iacts");
+      const pb = iconBtn("play", "Tocar", () => playMusic(idx));
+      pb.dataset.role = "pp";
+      acts.appendChild(pb);
+      acts.appendChild(iconBtn("share", "Compartilhar", () => Android.share(it.uri, it.mime)));
+      row.append(th, info, acts);
+      row.addEventListener("click", () => playMusic(idx));
+      list.appendChild(row);
+      metas.push({ it: it, meta: meta });
+    });
+    highlightNow();
+    let i = 0;
+    (function next() {
+      if (i >= metas.length || tab !== "hist" || hsub !== "music") return;
+      const m = metas[i++];
+      if (!(m.it.duration > 0)) {
+        const sec = call(() => Android.probeDuration(m.it.id, m.it.uri), 0);
+        if (sec > 0) { m.it.duration = sec; m.meta.textContent = clock(sec); }
+      }
+      setTimeout(next, 15);
+    })();
+  }
+  (function musicLoop() {
+    if (document.visibilityState === "visible" && hasBridge) pollMusic();
+    setTimeout(musicLoop, 500);
+  })();
+
+  /* ---------- pasta privada ---------- */
+  function vState() { return call(() => JSON.parse(Android.vaultState()), { hasPin: false, unlocked: false }); }
+  function vExplain(res) {
+    if (res === "bad") toast("Senha incorreta.");
+    else if (res.indexOf("locked:") === 0) toast("Muitas tentativas. Aguarde " + res.split(":")[1] + " s.");
+    else toast("Não foi possível concluir.");
+  }
+  function renderVault() {
+    const s = vState();
+    $("vSetup").hidden = s.hasPin;
+    $("vLogin").hidden = !s.hasPin || s.unlocked;
+    $("vMain").hidden = !s.unlocked;
+    if (!s.unlocked) return;
+    const items = call(() => JSON.parse(Android.vaultList()), []);
+    $("vCount").textContent = items.length + (items.length === 1 ? " arquivo" : " arquivos");
+    $("vEmpty2").hidden = items.length > 0;
+    const list = $("vList");
+    list.textContent = "";
+    const vids = items.filter((x) => isVideoMime(x.mime) && x.exists);
+    items.forEach((it) => {
+      const video = isVideoMime(it.mime);
+      const row = el("div", "item" + (it.exists ? "" : " gone"));
+      const th = el("div", "ithumb");
+      th.innerHTML = ic(video ? "film" : "music");
+      const info = el("div", "iinfo");
+      info.appendChild(el("div", "it", it.title || it.filename));
+      info.appendChild(el("div", "im", (it.format || "").toUpperCase() + " · " + fmtSize(it.size) + " · " + fmtDate(it.date)));
+      const acts = el("div", "iacts");
+      acts.appendChild(iconBtn("download", "Tirar da pasta privada", () => {
+        toast("Restaurando…");
+        call(() => Android.vaultRestore(it.id));
+      }));
+      acts.appendChild(iconBtn("trash", "Excluir", () => {
+        sheet("Excluir da pasta privada", it.title || it.filename, [
+          ["Excluir definitivamente", "danger", () => { call(() => Android.vaultDelete(it.id)); renderVault(); toast("Arquivo excluído"); }],
+          ["Cancelar", "", null]
+        ]);
+      }));
+      row.append(th, info, acts);
+      row.addEventListener("click", () => {
+        if (!it.exists) { toast("O arquivo não está mais no aparelho."); return; }
+        if (video) {
+          const list2 = vids.map((x) => ({ id: x.id, uri: x.uri, title: x.title || x.filename, mime: x.mime }));
+          call(() => Android.openReels(JSON.stringify(list2), vids.indexOf(it), true));
+        } else {
+          call(() => Android.play(it.uri, it.mime, it.title || it.filename));
+        }
+      });
+      list.appendChild(row);
+    });
+  }
+  window.onVaultResult = function (res) {
+    toast(res === "ok" ? "Voltou para os downloads" : "Não foi possível restaurar o arquivo.");
+    if (tab === "hist" && hsub === "vault") renderVault();
+  };
+
   /* ---------- admin ---------- */
   function admState() { return call(() => JSON.parse(Android.adminState()), { hasPin: false, unlocked: false }); }
   function adminEnter() {
@@ -1081,6 +1358,7 @@ nav button.on { color: var(--accent2); }
 
   function showTab(t) {
     if (tab === "admin" && t !== "admin") call(() => Android.adminLock());
+    if (t !== "hist") call(() => Android.vaultLock());
     tab = t;
     ["dl", "hist", "wa", "cfg", "admin"].forEach((n) => {
       $("view-" + n).classList.toggle("active", t === n);
@@ -1195,6 +1473,37 @@ nav button.on { color: var(--accent2); }
     if (!$("admUrl").value.trim()) { toast("Salve primeiro o link do painel online."); return; }
     call(() => Android.adminOpenUrl());
   });
+  $("mPlayAll").addEventListener("click", () => playMusic(0));
+  $("mShuffleAll").addEventListener("click", () => {
+    call(() => Android.musicShuffle(true));
+    playMusic(Math.floor(Math.random() * Math.max(1, musicItems.length)));
+  });
+  $("mpPlay").addEventListener("click", () => { call(() => Android.musicToggle()); setTimeout(pollMusic, 150); });
+  $("mpNext").addEventListener("click", () => { call(() => Android.musicNext()); setTimeout(pollMusic, 200); });
+  $("mpPrev").addEventListener("click", () => { call(() => Android.musicPrev()); setTimeout(pollMusic, 200); });
+  $("mpShuffle").addEventListener("click", () => { call(() => Android.musicShuffle(!musicSt.shuffle)); setTimeout(pollMusic, 150); });
+  $("mpRepeat").addEventListener("click", () => { call(() => Android.musicRepeat(!musicSt.repeat)); setTimeout(pollMusic, 150); });
+  $("mpClose").addEventListener("click", () => { call(() => Android.musicStop()); setTimeout(pollMusic, 150); });
+  $("mpSeek").addEventListener("input", () => { miniSeeking = true; $("mpCur").textContent = clock(($("mpSeek").value / 1000) * miniDur / 1000); });
+  $("mpSeek").addEventListener("change", () => {
+    call(() => Android.musicSeek(Math.round(($("mpSeek").value / 1000) * miniDur)));
+    miniSeeking = false;
+    setTimeout(pollMusic, 150);
+  });
+  $("vCreate").addEventListener("click", () => {
+    const a = $("vNew").value, b = $("vNew2").value;
+    if (a.length < 4) { toast("A senha precisa ter pelo menos 4 caracteres."); return; }
+    if (a !== b) { toast("As senhas não são iguais."); return; }
+    if (call(() => Android.vaultSetPin(a), false)) { $("vNew").value = ""; $("vNew2").value = ""; renderVault(); toast("Senha criada"); }
+    else toast("Não foi possível criar a senha.");
+  });
+  $("vEnter").addEventListener("click", () => {
+    const res = call(() => Android.vaultLogin($("vPin").value), "bad");
+    $("vPin").value = "";
+    if (res === "ok") renderVault(); else vExplain(res);
+  });
+  $("vPin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("vEnter").click(); });
+  $("vLock").addEventListener("click", () => { call(() => Android.vaultLock()); renderVault(); toast("Pasta bloqueada"); });
   $("mailBtn").addEventListener("click", () => call(() => Android.mail("matheusrichard466@gmail.com")));
   $("sheetBg").addEventListener("click", () => { $("sheet").hidden = true; });
 })();

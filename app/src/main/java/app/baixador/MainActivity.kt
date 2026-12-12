@@ -63,7 +63,13 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         Admin.lock()
+        Vault.lock()
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) AudioPlayer.release()
+        super.onDestroy()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -407,6 +413,103 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun saveStatus(uri: String, name: String, mime: String): Boolean =
             Statuses.save(applicationContext, uri, name, mime)
+
+        @JavascriptInterface
+        fun musicList(): String = Library.media(applicationContext, true).toString()
+
+        @JavascriptInterface
+        fun videoList(): String = Library.media(applicationContext, false).toString()
+
+        @JavascriptInterface
+        fun probeDuration(id: String, uri: String): Int = Library.probeDuration(applicationContext, id, uri)
+
+        @JavascriptInterface
+        fun thumb(uri: String, mime: String): String = Statuses.thumb(applicationContext, uri, mime)
+
+        @JavascriptInterface
+        fun musicPlay(listJson: String, start: Int) {
+            AudioPlayer.play(applicationContext, listJson, start)
+        }
+
+        @JavascriptInterface
+        fun musicToggle() {
+            AudioPlayer.toggle()
+        }
+
+        @JavascriptInterface
+        fun musicNext() {
+            AudioPlayer.next()
+        }
+
+        @JavascriptInterface
+        fun musicPrev() {
+            AudioPlayer.prev()
+        }
+
+        @JavascriptInterface
+        fun musicSeek(ms: Int) {
+            AudioPlayer.seek(ms)
+        }
+
+        @JavascriptInterface
+        fun musicShuffle(on: Boolean) {
+            AudioPlayer.shuffle(on)
+        }
+
+        @JavascriptInterface
+        fun musicRepeat(on: Boolean) {
+            AudioPlayer.repeat(on)
+        }
+
+        @JavascriptInterface
+        fun musicStop() {
+            AudioPlayer.stop()
+        }
+
+        @JavascriptInterface
+        fun musicState(): String = AudioPlayer.state()
+
+        @JavascriptInterface
+        fun openReels(listJson: String, start: Int, priv: Boolean) {
+            runOnUiThread {
+                val i = Intent(this@MainActivity, ReelsActivity::class.java)
+                    .putExtra("items", listJson)
+                    .putExtra("start", start)
+                    .putExtra("private", priv)
+                startActivityForResult(i, REQ_PLAYER)
+            }
+        }
+
+        @JavascriptInterface
+        fun vaultState(): String =
+            JSONObject().put("hasPin", Vault.hasPin(applicationContext)).put("unlocked", Vault.unlocked).toString()
+
+        @JavascriptInterface
+        fun vaultSetPin(pin: String): Boolean = Vault.setPin(applicationContext, pin)
+
+        @JavascriptInterface
+        fun vaultLogin(pin: String): String = Vault.login(applicationContext, pin)
+
+        @JavascriptInterface
+        fun vaultLock() {
+            Vault.lock()
+        }
+
+        @JavascriptInterface
+        fun vaultList(): String = Vault.list(applicationContext).toString()
+
+        @JavascriptInterface
+        fun vaultRestore(id: String) {
+            Thread {
+                val res = Vault.restore(applicationContext, id)
+                js("window.onVaultResult&&window.onVaultResult(${JSONObject.quote(res)})")
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun vaultDelete(id: String) {
+            if (Vault.unlocked) Vault.delete(applicationContext, id)
+        }
 
         @JavascriptInterface
         fun adminState(): String =

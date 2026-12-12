@@ -67,6 +67,7 @@ class PlayerActivity : Activity() {
     private var muted = false
     private var playerHeightPx = 0
     private var lastOutUri = ""
+    private var isPrivate = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,6 +79,8 @@ class PlayerActivity : Activity() {
             return
         }
         currentUri = uri
+        isPrivate = uri.startsWith("file:")
+        AudioPlayer.pause()
         currentTitle = intent.getStringExtra("title")?.takeIf { it.isNotBlank() }
             ?: (Storage.displayName(this, Uri.parse(uri)) ?: "Arquivo")
         var mime = intent.getStringExtra("mime") ?: ""
@@ -195,11 +198,15 @@ class PlayerActivity : Activity() {
         volRow.addView(muteBtn)
         panel.addView(volRow)
 
-        panel.addView(label("CORTAR TRECHO"))
+        val trimParent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            if (isPrivate) visibility = View.GONE
+        }
+        trimParent.addView(label("CORTAR TRECHO"))
         val marks = row()
         marks.addView(button("Marcar início", false) { startEdit.setText(fmtMs(player?.currentPosition ?: 0L)) }, weighted())
         marks.addView(button("Marcar fim", false) { endEdit.setText(fmtMs(player?.currentPosition ?: 0L)) }, weighted())
-        panel.addView(marks)
+        trimParent.addView(marks)
 
         val times = row()
         startEdit = edit("Início (MM:SS)")
@@ -208,19 +215,19 @@ class PlayerActivity : Activity() {
         times.addView(endEdit, weighted())
         val timesLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         timesLp.topMargin = dp(8)
-        panel.addView(times, timesLp)
+        trimParent.addView(times, timesLp)
 
         preciseBox = CheckBox(this).apply {
             text = "Corte preciso (recodifica, mais lento)"
             setTextColor(MUTED)
             textSize = 13f
         }
-        panel.addView(preciseBox)
+        trimParent.addView(preciseBox)
 
         val actions = row()
         actions.addView(button("Cortar e salvar", true) { doCut() }, weighted())
         if (isVideo) actions.addView(button("Status do WhatsApp", false) { sendToWhatsapp() }, weighted())
-        panel.addView(actions)
+        trimParent.addView(actions)
 
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -228,19 +235,20 @@ class PlayerActivity : Activity() {
         }
         val pbLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8))
         pbLp.topMargin = dp(14)
-        panel.addView(progressBar, pbLp)
+        trimParent.addView(progressBar, pbLp)
 
         statusText = TextView(this).apply {
             setTextColor(MUTED)
             textSize = 13f
             setPadding(0, dp(8), 0, 0)
         }
-        panel.addView(statusText)
+        trimParent.addView(statusText)
 
         resultRow = row().apply { visibility = View.GONE }
         resultRow.addView(button("Reproduzir corte", true) { playOutput() }, weighted())
         resultRow.addView(button("Compartilhar", false) { shareOutput() }, weighted())
-        panel.addView(resultRow)
+        trimParent.addView(resultRow)
+        panel.addView(trimParent)
 
         content.addView(panel)
         scroll.addView(content)
