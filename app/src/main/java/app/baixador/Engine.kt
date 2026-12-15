@@ -110,6 +110,8 @@ object Engine {
         onChange?.invoke()
     }
 
+    fun busy(): Boolean = activeCount() > 0 || extra.get() > 0
+
     fun beginExtra(title: String) {
         extraTitle = title
         extraPct = -1

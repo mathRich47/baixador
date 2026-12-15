@@ -3,7 +3,11 @@ package app.baixador
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Environment
+import android.os.StatFs
 import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
 
 object Library {
 
@@ -19,6 +23,47 @@ object Library {
             out.put(o)
         }
         return out
+    }
+
+    private fun keep(f: File): Boolean = f.name.startsWith("WebView") || f.name.startsWith("org.chromium")
+
+    fun cacheBytes(ctx: Context): Long =
+        ctx.cacheDir.listFiles()?.filter { !keep(it) }
+            ?.sumOf { dir -> dir.walkTopDown().filter { it.isFile }.sumOf { it.length() } } ?: 0L
+
+    fun clearCache(ctx: Context): String {
+        if (Engine.busy()) return "busy"
+        val freed = cacheBytes(ctx)
+        ctx.cacheDir.listFiles()?.filter { !keep(it) }?.forEach { it.deleteRecursively() }
+        return freed.toString()
+    }
+
+    fun storage(ctx: Context): JSONObject {
+        var files = 0
+        var bytes = 0L
+        val hist = FileHistory.store.read(ctx)
+        for (i in 0 until hist.length()) {
+            val h = hist.getJSONObject(i)
+            if (Storage.exists(ctx, h.optString("uri"))) {
+                files += 1
+                bytes += h.optLong("size")
+            }
+        }
+        var free = 0L
+        var total = 0L
+        try {
+            val st = StatFs(Environment.getDataDirectory().path)
+            free = st.availableBytes
+            total = st.totalBytes
+        } catch (e: Throwable) {
+            // sem dados de armazenamento
+        }
+        return JSONObject()
+            .put("files", files)
+            .put("filesBytes", bytes)
+            .put("cacheBytes", cacheBytes(ctx))
+            .put("freeBytes", free)
+            .put("totalBytes", total)
     }
 
     fun probeDuration(ctx: Context, id: String, uriStr: String): Int {

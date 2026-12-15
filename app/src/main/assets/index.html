@@ -198,6 +198,11 @@ details.trim summary svg { width: 18px; height: 18px; }
 .np-ctl .icon-btn.act { color: var(--accent2); }
 .np-play { width: 74px; height: 74px; border-radius: 50%; background: #fff; color: #0B0D12; display: grid; place-items: center; }
 .np-play svg { width: 34px; height: 34px; }
+.tools { display: flex; gap: 8px; margin-bottom: 14px; }
+.tools .tin { flex: 1; min-width: 0; }
+.tsel { background: var(--surface2); border: 1.5px solid var(--line); border-radius: 10px; padding: 0 10px; color: var(--text); font: inherit; font-size: .85rem; outline: 0; }
+.cb { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+label.item { cursor: pointer; }
 .about { margin: 22px 0 6px; padding: 16px; text-align: center; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; color: var(--muted); font-size: .85rem; line-height: 1.7; }
 .about b { color: var(--text); }
 .note { color: var(--faint); font-size: .75rem; line-height: 1.5; margin: 22px 2px 0; text-align: center; }
@@ -239,6 +244,13 @@ nav button.on { color: var(--accent2); }
     <section id="view-dl" class="view active">
       <h1>Cole os links,<br><span class="grad">baixe em lote.</span></h1>
       <p class="sub">Um link por linha. Os downloads rodam em fila e continuam com o app minimizado.</p>
+
+      <div id="updBanner" class="banner" hidden>
+        <span class="bi" data-ic="download"></span>
+        <div class="bt"><b>Nova versão disponível</b><span id="updBannerText"></span></div>
+        <button id="updBannerGet" class="mini" type="button">Baixar</button>
+        <button id="updBannerX" class="icon-btn" type="button" aria-label="Dispensar"><span data-ic="x"></span></button>
+      </div>
 
       <div id="clipBanner" class="banner" hidden>
         <span class="bi" data-ic="link"></span>
@@ -290,6 +302,16 @@ nav button.on { color: var(--accent2); }
         <button type="button" data-h="files">Arquivos</button>
         <button type="button" data-h="links">Links</button>
         <button type="button" data-h="vault">Privada</button>
+      </div>
+
+      <div id="hTools" class="tools">
+        <input id="hSearch" class="tin" type="search" placeholder="Buscar pelo nome" autocomplete="off">
+        <select id="hSort" class="tsel" aria-label="Ordenar">
+          <option value="new">Mais recentes</option>
+          <option value="old">Mais antigos</option>
+          <option value="az">Nome (A–Z)</option>
+          <option value="big">Maior tamanho</option>
+        </select>
       </div>
 
       <div id="hVideos">
@@ -456,6 +478,18 @@ nav button.on { color: var(--accent2); }
       </div>
       <div id="cfgQ" class="chips" style="margin-top:10px"></div>
 
+      <div class="label">Atualizações</div>
+      <div class="card pad">
+        <div class="it" id="updState">Verificando…</div>
+        <div class="row2">
+          <button id="updCheck" class="btn2" type="button">Verificar agora</button>
+          <button id="updGet" class="btn2 main" type="button" hidden>Baixar atualização</button>
+        </div>
+      </div>
+
+      <div class="label">Espaço</div>
+      <button id="cfgSpace" class="btn2" type="button" style="width:100%"><span data-ic="trash"></span>Liberar espaço</button>
+
       <div class="label">Ao concluir</div>
       <div class="opt"><span>Abrir a pasta automaticamente</span><button id="swOpen" class="sw" type="button" role="switch" aria-checked="false" aria-label="Abrir a pasta automaticamente"></button></div>
       <div class="label">Administrador</div>
@@ -465,10 +499,30 @@ nav button.on { color: var(--accent2); }
 
       <p class="note">O app envia apenas contagens anônimas de uso (sem links, nomes ou dados pessoais).</p>
       <div class="about">
-        <b>Baixador</b> · versão 7.1<br>
+        <b>Baixador</b> · versão 8.0<br>
         Criado por <b>Matheus Richard</b><br>
         <button id="mailBtn" class="link-btn" type="button">matheusrichard466@gmail.com</button>
       </div>
+    </section>
+
+    <!-- LIBERAR ESPAÇO -->
+    <section id="view-space" class="view">
+      <button id="spBack" class="back" type="button">&larr; Ajustes</button>
+      <h2>Liberar espaço</h2>
+      <div class="card pad" id="spSummary"></div>
+      <div class="row2"><button id="spCache" class="btn2" type="button">Limpar cache do app</button></div>
+
+      <div class="qhead">
+        <b>Maiores arquivos</b>
+        <button id="spAll" class="link-btn" type="button">Selecionar todos</button>
+      </div>
+      <div id="spList"></div>
+      <div id="spEmpty" class="empty" hidden>
+        <span data-ic="film"></span>
+        <b>Nenhum arquivo baixado</b>
+        Quando você baixar arquivos, os maiores aparecem aqui.
+      </div>
+      <button id="spDelete" class="primary" type="button" disabled>Excluir selecionados</button>
     </section>
 
     <!-- ADMIN -->
@@ -913,7 +967,7 @@ nav button.on { color: var(--accent2); }
   function renderFiles() {
     const list = $("hList");
     list.textContent = "";
-    const items = call(() => JSON.parse(Android.history()), []);
+    const items = viewFilter(call(() => JSON.parse(Android.history()), []));
     $("hEmpty").hidden = items.length > 0;
     items.forEach((it) => {
       const row = el("div", "item" + (it.exists ? "" : " gone"));
@@ -976,6 +1030,7 @@ nav button.on { color: var(--accent2); }
   function renderHist() {
     ["Videos", "Music", "Files", "Links", "Vault"].forEach((k) => { $("h" + k).hidden = hsub !== k.toLowerCase(); });
     document.querySelectorAll("#hSeg button").forEach((b) => b.classList.toggle("on", b.dataset.h === hsub));
+    $("hTools").hidden = hsub === "links" || hsub === "vault";
     if (hsub !== "vault") call(() => Android.vaultLock());
     if (hsub === "videos") renderVideos();
     else if (hsub === "music") renderMusic();
@@ -1149,10 +1204,21 @@ nav button.on { color: var(--accent2); }
 
   /* ---------- biblioteca: vídeos ---------- */
   let vidList = [];
+  function viewFilter(list) {
+    const q = ($("hSearch").value || "").trim().toLowerCase();
+    let out = list.filter((x) => !q || ((x.title || x.filename || "").toLowerCase().indexOf(q) >= 0));
+    const mode = $("hSort").value;
+    const name = (x) => (x.title || x.filename || "").toLowerCase();
+    if (mode === "old") out.sort((a, b) => (a.date || 0) - (b.date || 0));
+    else if (mode === "az") out.sort((a, b) => name(a).localeCompare(name(b), "pt-BR"));
+    else if (mode === "big") out.sort((a, b) => (b.size || 0) - (a.size || 0));
+    else out.sort((a, b) => (b.date || 0) - (a.date || 0));
+    return out;
+  }
   function renderVideos() {
     const grid = $("vGrid");
     grid.textContent = "";
-    vidList = call(() => JSON.parse(Android.videoList()), []);
+    vidList = viewFilter(call(() => JSON.parse(Android.videoList()), []));
     $("vEmpty").hidden = vidList.length > 0;
     const cells = [];
     vidList.forEach((it, idx) => {
@@ -1230,7 +1296,7 @@ nav button.on { color: var(--accent2); }
     setTimeout(pollMusic, 200);
   }
   function renderMusic() {
-    musicItems = call(() => JSON.parse(Android.musicList()), []);
+    musicItems = viewFilter(call(() => JSON.parse(Android.musicList()), []));
     const list = $("mList");
     list.textContent = "";
     $("mEmpty").hidden = musicItems.length > 0;
@@ -1320,7 +1386,7 @@ nav button.on { color: var(--accent2); }
   window.onBack = function () {
     if (!$("np").hidden) { closeNp(); return true; }
     if (!$("sheet").hidden) { $("sheet").hidden = true; return true; }
-    if (tab === "admin") { showTab("cfg"); return true; }
+    if (tab === "admin" || tab === "space") { showTab("cfg"); return true; }
     if (tab !== "dl") { showTab("dl"); return true; }
     return false;
   };
@@ -1398,6 +1464,94 @@ nav button.on { color: var(--accent2); }
     toast(res === "ok" ? "Voltou para os downloads" : "Não foi possível restaurar o arquivo.");
     if (tab === "hist" && hsub === "vault") renderVault();
   };
+
+  /* ---------- link recebido pelo Compartilhar ---------- */
+  window.onShared = function (text) {
+    const urls = allUrls(text);
+    showTab("dl");
+    if (urls.length) {
+      addLinks(urls);
+      toast(urls.length > 1 ? urls.length + " links recebidos. Escolha o formato e toque em Baixar." : "Link recebido. Escolha o formato e toque em Baixar.");
+    } else {
+      toast("Nenhum link encontrado no texto compartilhado.");
+    }
+  };
+
+  /* ---------- atualização ---------- */
+  const UPDATE_REPO = "mathRich47/baixador";
+  const UPDATE_URL = "https://github.com/" + UPDATE_REPO + "/releases/latest/download/Baixador.apk";
+  let updInfo = null, updNewer = false;
+  function renderUpdate() {
+    const info = call(() => JSON.parse(Android.appInfo()), {});
+    let text = "Versão instalada: " + (info.versionName || "?");
+    if (updNewer && updInfo) text += " · nova versão disponível";
+    else if (updInfo) text += " · você está na versão mais recente";
+    $("updState").textContent = text;
+    $("updGet").hidden = !updNewer;
+    let dismissed = false;
+    try { dismissed = sessionStorage.getItem("updDismiss") === "1"; } catch (e) {}
+    $("updBanner").hidden = !updNewer || dismissed;
+    $("updBannerText").textContent = updInfo ? updInfo.name : "";
+  }
+  async function checkUpdate(manual) {
+    const info = call(() => JSON.parse(Android.appInfo()), null);
+    if (!info || !info.versionCode) return;
+    try {
+      const r = await fetch("https://api.github.com/repos/" + UPDATE_REPO + "/releases/latest", { cache: "no-store" });
+      if (!r.ok) throw new Error("http " + r.status);
+      const j = await r.json();
+      const n = parseInt(String(j.tag_name || "").replace(/[^0-9]/g, ""), 10);
+      if (!n) throw new Error("tag");
+      updInfo = { name: j.name || j.tag_name };
+      updNewer = info.versionCode >= 100 && 100 + n > info.versionCode;
+      renderUpdate();
+      if (manual) toast(updNewer ? "Nova versão disponível." : "Você já está na versão mais recente.");
+    } catch (e) {
+      if (manual) toast("Não foi possível verificar agora.");
+    }
+  }
+
+  /* ---------- liberar espaço ---------- */
+  let spaceSel = {};
+  function updateSpaceBtn() {
+    const ids = Object.keys(spaceSel);
+    const bytes = ids.reduce((t, k) => t + (spaceSel[k].size || 0), 0);
+    const b = $("spDelete");
+    b.disabled = ids.length === 0;
+    b.textContent = ids.length ? "Excluir " + ids.length + (ids.length === 1 ? " arquivo" : " arquivos") + " · " + fmtSize(bytes) : "Excluir selecionados";
+  }
+  function renderSpace() {
+    const st = call(() => JSON.parse(Android.storageInfo()), null);
+    const box = $("spSummary");
+    box.textContent = "";
+    if (st) {
+      kv(box, "Arquivos baixados", st.files + " · " + fmtSize(st.filesBytes));
+      kv(box, "Cache do app", fmtSize(st.cacheBytes));
+      kv(box, "Armazenamento livre", fmtSize(st.freeBytes) + " de " + fmtSize(st.totalBytes));
+    }
+    const items = call(() => JSON.parse(Android.history()), []).filter((x) => x.exists)
+      .sort((a, b) => (b.size || 0) - (a.size || 0)).slice(0, 40);
+    spaceSel = {};
+    const list = $("spList");
+    list.textContent = "";
+    $("spEmpty").hidden = items.length > 0;
+    items.forEach((it) => {
+      const row = el("label", "item");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.className = "cb";
+      cb.addEventListener("change", () => {
+        if (cb.checked) spaceSel[it.id] = it; else delete spaceSel[it.id];
+        updateSpaceBtn();
+      });
+      const info = el("div", "iinfo");
+      info.appendChild(el("div", "it", it.title || it.filename));
+      info.appendChild(el("div", "im", (it.format || "").toUpperCase() + " · " + fmtSize(it.size) + " · " + fmtDate(it.date)));
+      row.append(cb, info);
+      list.appendChild(row);
+    });
+    updateSpaceBtn();
+  }
 
   /* ---------- admin ---------- */
   function admState() { return call(() => JSON.parse(Android.adminState()), { hasPin: false, unlocked: false }); }
@@ -1485,17 +1639,17 @@ nav button.on { color: var(--accent2); }
     if (tab === "admin" && t !== "admin") call(() => Android.adminLock());
     if (t !== "hist") call(() => Android.vaultLock());
     tab = t;
-    ["dl", "hist", "wa", "cfg", "admin"].forEach((n) => {
+    ["dl", "hist", "wa", "cfg", "admin", "space"].forEach((n) => {
       $("view-" + n).classList.toggle("active", t === n);
     });
     ["dl", "hist", "wa", "cfg"].forEach((n) => {
-      $("tab-" + n).classList.toggle("on", t === n || (t === "admin" && n === "cfg"));
+      $("tab-" + n).classList.toggle("on", t === n || ((t === "admin" || t === "space") && n === "cfg"));
     });
     document.querySelector(".scroll").scrollTop = 0;
     if (t === "hist") renderHist();
     else if (t === "dl") qLoop();
     else if (t === "wa") { renderWaChips(); if (wsub === "stat") renderStatuses(); }
-    else if (t === "cfg") { loadSettings(); renderSettings(); }
+    else if (t === "cfg") { loadSettings(); renderSettings(); renderUpdate(); }
   }
 
   /* ---------- início ---------- */
@@ -1506,6 +1660,14 @@ nav button.on { color: var(--accent2); }
   qual[fmt] = okQ ? settings.defaultQuality : QUALS[fmt][0][0];
   fillIcons(document);
   setFormat(fmt);
+  setTimeout(() => {
+    let last = 0;
+    try { last = parseInt(localStorage.getItem("updLast") || "0", 10); } catch (e) {}
+    if (Date.now() - last > 6 * 3600 * 1000) {
+      try { localStorage.setItem("updLast", String(Date.now())); } catch (e) {}
+      checkUpdate(false);
+    }
+  }, 1500);
   syncInput();
   qLoop();
 
@@ -1629,6 +1791,38 @@ nav button.on { color: var(--accent2); }
   });
   $("vPin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("vEnter").click(); });
   $("vLock").addEventListener("click", () => { call(() => Android.vaultLock()); renderVault(); toast("Pasta bloqueada"); });
+  let searchTimer = null;
+  $("hSearch").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderHist, 220); });
+  $("hSort").addEventListener("change", renderHist);
+  $("updCheck").addEventListener("click", () => checkUpdate(true));
+  $("updGet").addEventListener("click", () => call(() => Android.openLink(UPDATE_URL)));
+  $("updBannerGet").addEventListener("click", () => call(() => Android.openLink(UPDATE_URL)));
+  $("updBannerX").addEventListener("click", () => { try { sessionStorage.setItem("updDismiss", "1"); } catch (e) {} $("updBanner").hidden = true; });
+  $("cfgSpace").addEventListener("click", () => { showTab("space"); renderSpace(); });
+  $("spBack").addEventListener("click", () => showTab("cfg"));
+  $("spCache").addEventListener("click", () => {
+    const r = call(() => Android.clearCache(), "");
+    if (r === "busy") toast("Há downloads em andamento. Tente quando terminarem.");
+    else { toast("Cache limpo (" + fmtSize(parseInt(r, 10) || 0) + " liberados)"); renderSpace(); }
+  });
+  $("spAll").addEventListener("click", () => {
+    const boxes = document.querySelectorAll("#spList .cb");
+    const all = Array.prototype.every.call(boxes, (b) => b.checked);
+    boxes.forEach((b) => { if (b.checked === all) b.click(); });
+  });
+  $("spDelete").addEventListener("click", () => {
+    const items = Object.keys(spaceSel).map((k) => spaceSel[k]);
+    if (!items.length) return;
+    const bytes = items.reduce((t, x) => t + (x.size || 0), 0);
+    sheet("Excluir " + items.length + (items.length === 1 ? " arquivo?" : " arquivos?"), "Isso apaga os arquivos do aparelho (" + fmtSize(bytes) + ") e remove do histórico.", [
+      ["Excluir", "danger", () => {
+        items.forEach((x) => call(() => Android.remove(x.id, true)));
+        toast("Arquivos excluídos");
+        renderSpace();
+      }],
+      ["Cancelar", "", null]
+    ]);
+  });
   $("mailBtn").addEventListener("click", () => call(() => Android.mail("matheusrichard466@gmail.com")));
   $("sheetBg").addEventListener("click", () => { $("sheet").hidden = true; });
 })();

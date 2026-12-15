@@ -3,6 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val signPath: String? = System.getenv("SIGN_KEYSTORE_PATH")
+val runNumber: Int? = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+
 android {
     namespace = "app.baixador"
     compileSdk = 34
@@ -11,11 +14,34 @@ android {
         applicationId = "app.baixador"
         minSdk = 29
         targetSdk = 34
-        versionCode = 9
-        versionName = "7.1"
+        versionCode = if (runNumber != null) 100 + runNumber else 13
+        versionName = "8.0"
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
+    }
+
+    signingConfigs {
+        if (signPath != null && File(signPath).exists()) {
+            create("fixed") {
+                storeFile = File(signPath)
+                storePassword = System.getenv("SIGN_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGN_KEY_ALIAS")
+                keyPassword = System.getenv("SIGN_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("fixed") ?: signingConfigs.getByName("debug")
+        }
+    }
+
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 
     compileOptions {

@@ -19,6 +19,7 @@ import android.view.View
 import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
@@ -36,6 +37,8 @@ class MainActivity : Activity() {
 
     private lateinit var web: WebView
     private var pickPurpose = "play"
+    private var pendingShared: String? = null
+    private var pageReady = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,6 +50,13 @@ class MainActivity : Activity() {
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.addJavascriptInterface(Bridge(), "Android")
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                pageReady = true
+                deliverShared()
+            }
+        }
+        captureShared(intent)
         web.loadUrl("file:///android_asset/index.html")
         Stats.send(applicationContext, "open")
     }
@@ -54,6 +64,27 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         Engine.appVisible = true
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        if (intent != null) {
+            captureShared(intent)
+            deliverShared()
+        }
+    }
+
+    private fun captureShared(i: Intent?) {
+        if (i == null || i.action != Intent.ACTION_SEND) return
+        if (i.type?.startsWith("text/") != true) return
+        pendingShared = i.getStringExtra(Intent.EXTRA_TEXT)
+    }
+
+    private fun deliverShared() {
+        val text = pendingShared ?: return
+        if (!pageReady) return
+        pendingShared = null
+        js("window.onShared&&window.onShared(${JSONObject.quote(text)})")
     }
 
     override fun onPause() {
@@ -424,6 +455,34 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun saveStatus(uri: String, name: String, mime: String): Boolean =
             Statuses.save(applicationContext, uri, name, mime)
+
+        @JavascriptInterface
+        fun appInfo(): String {
+            return try {
+                val pi = packageManager.getPackageInfo(packageName, 0)
+                JSONObject().put("versionName", pi.versionName ?: "").put("versionCode", pi.longVersionCode).toString()
+            } catch (e: Throwable) {
+                "{}"
+            }
+        }
+
+        @JavascriptInterface
+        fun openLink(url: String) {
+            if (!url.startsWith("https://github.com/")) return
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                } catch (e: Throwable) {
+                    Toast.makeText(this@MainActivity, "Nenhum navegador encontrado.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun storageInfo(): String = Library.storage(applicationContext).toString()
+
+        @JavascriptInterface
+        fun clearCache(): String = Library.clearCache(applicationContext)
 
         @JavascriptInterface
         fun musicList(): String = Library.media(applicationContext, true).toString()
