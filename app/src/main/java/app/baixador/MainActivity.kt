@@ -10,6 +10,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
+import android.os.CancellationSignal
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
@@ -119,6 +122,15 @@ class MainActivity : Activity() {
         }
         web.evaluateJavascript("(window.onBack?window.onBack():false)") { r ->
             if (r != "true") super@MainActivity.onBackPressed()
+        }
+    }
+
+    private fun bioAvailable(): Boolean {
+        return try {
+            val bm = getSystemService(BiometricManager::class.java)
+            bm != null && bm.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS
+        } catch (e: Throwable) {
+            false
         }
     }
 
@@ -485,6 +497,16 @@ class MainActivity : Activity() {
         fun clearCache(): String = Library.clearCache(applicationContext)
 
         @JavascriptInterface
+        fun netState(): String {
+            NetState.refreshNow(applicationContext)
+            return JSONObject()
+                .put("online", NetState.online)
+                .put("vpn", NetState.vpn)
+                .put("wifi", NetState.wifi)
+                .toString()
+        }
+
+        @JavascriptInterface
         fun musicList(): String = Library.media(applicationContext, true).toString()
 
         @JavascriptInterface
@@ -556,7 +578,82 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun vaultState(): String =
-            JSONObject().put("hasPin", Vault.hasPin(applicationContext)).put("unlocked", Vault.unlocked).toString()
+            JSONObject()
+                .put("hasPin", Vault.hasPin(applicationContext))
+                .put("unlocked", Vault.unlocked)
+                .put("bio", Vault.bioEnabled(applicationContext))
+                .put("bioAvail", bioAvailable())
+                .toString()
+
+        @JavascriptInterface
+        fun vaultSetBio(on: Boolean): Boolean = Vault.setBio(applicationContext, on)
+
+        @JavascriptInterface
+        fun vaultBio() {
+            if (!Vault.hasPin(applicationContext) || !Vault.bioEnabled(applicationContext)) return
+            runOnUiThread {
+                try {
+                    val prompt = BiometricPrompt.Builder(this@MainActivity)
+                        .setTitle("Pasta privada")
+                        .setSubtitle("Confirme sua identidade")
+                        .setNegativeButton("Cancelar", mainExecutor) { _, _ ->
+                            js("window.onVaultBio&&window.onVaultBio(false)")
+                        }
+                        .build()
+                    prompt.authenticate(
+                        CancellationSignal(),
+                        mainExecutor,
+                        object : BiometricPrompt.AuthenticationCallback() {
+                            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
+                                Vault.unlocked = true
+                                js("window.onVaultBio&&window.onVaultBio(true)")
+                            }
+
+                            override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                                js("window.onVaultBio&&window.onVaultBio(false)")
+                            }
+                        }
+                    )
+                } catch (e: Throwable) {
+                    js("window.onVaultBio&&window.onVaultBio(false)")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun vaultMoveAsync(id: String) {
+            Thread {
+                val res = Vault.move(applicationContext, id)
+                js("window.onVaultMove&&window.onVaultMove(${JSONObject.quote(res)})")
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun expandPlaylist(url: String) {
+            Thread {
+                val list = try {
+                    Engine.expandPlaylist(url)
+                } catch (e: Throwable) {
+                    emptyList()
+                }
+                js("window.onPlaylist&&window.onPlaylist(${JSONObject.quote(url)},${JSONObject.quote(JSONArray(list).toString())})")
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun musicSpeed(pct: Int) {
+            AudioPlayer.speed(pct)
+        }
+
+        @JavascriptInterface
+        fun musicSleep(minutes: Int) {
+            AudioPlayer.sleep(minutes)
+        }
+
+        @JavascriptInterface
+        fun musicEnqueue(id: String, uri: String, title: String, next: Boolean) {
+            AudioPlayer.enqueue(applicationContext, id, uri, title, next)
+        }
 
         @JavascriptInterface
         fun vaultSetPin(pin: String): Boolean = Vault.setPin(applicationContext, pin)

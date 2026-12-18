@@ -1,6 +1,8 @@
 package app.baixador
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
@@ -129,6 +131,7 @@ object Engine {
         if (started) return
         started = true
         app = ctx.applicationContext
+        NetState.start(app)
         Thread { initEngine() }.start()
     }
 
@@ -272,7 +275,74 @@ object Engine {
 
     private fun sec(v: Double): String = String.format(Locale.US, "%.3f", v)
 
-    private fun buildRequest(item: Item, work: File, fast: Boolean): YoutubeDLRequest {
+    private val NET_MARKERS = listOf(
+        "unable to resolve host", "network is unreachable", "unknownhost", "connection reset",
+        "connection refused", "connection aborted", "timed out", "temporary failure", "broken pipe",
+        "no route to host", "failed to connect", "remote end closed", "incompleteread", "incomplete read",
+        "eof occurred", "ssl handshake", "name resolution", "name or service not known",
+        "nodename nor servname", "software caused connection abort", "http error 502", "http error 503",
+        "http error 504", "transporterror", "urlopen error", "read timeout", "connection error"
+    )
+
+    private fun isNetworkError(t: Throwable): Boolean {
+        val low = (t.message ?: "").lowercase()
+        if ("certificate" in low) return false
+        return NET_MARKERS.any { it in low }
+    }
+
+    private fun isForbidden(t: Throwable): Boolean {
+        val low = (t.message ?: "").lowercase()
+        return "403" in low || "forbidden" in low
+    }
+
+    private fun onWifi(): Boolean {
+        NetState.refreshNow(app)
+        return NetState.wifi
+    }
+
+    private fun <T> withNetRetry(item: Item, block: () -> T): T {
+        var tries = 0
+        val started = System.currentTimeMillis()
+        while (true) {
+            val gen = NetState.generation
+            try {
+                return block()
+            } catch (e: Throwable) {
+                if (item.cancelled) throw CancelledException()
+                val netChanged = NetState.generation != gen
+                val recoverable = isNetworkError(e) || (netChanged && isForbidden(e))
+                if (!recoverable) throw e
+                tries += 1
+                if (tries > 40 || System.currentTimeMillis() - started > 20 * 60_000L) throw e
+                val before = item.phase
+                item.phase = "offline"
+                changed()
+                val backoff = minOf(2000L * tries, 15000L)
+                var waited = 0L
+                while (waited < backoff || (!NetState.online && waited < 10 * 60_000L)) {
+                    if (item.cancelled) throw CancelledException()
+                    Thread.sleep(500)
+                    waited += 500
+                }
+                item.phase = if (before == "offline") "download" else before
+                changed()
+            }
+        }
+    }
+
+    fun expandPlaylist(url: String): List<String> {
+        ready.await()
+        val req = YoutubeDLRequest(url)
+        req.addOption("--flat-playlist")
+        req.addOption("--yes-playlist")
+        req.addOption("--playlist-end", "50")
+        req.addOption("--no-warnings")
+        req.addOption("--print", "%(webpage_url,url)s")
+        val resp = YoutubeDL.getInstance().execute(req)
+        return resp.out.lines().map { it.trim() }.filter { it.startsWith("http") }.distinct()
+    }
+
+    private fun buildRequest(item: Item, work: File, fast: Boolean, extras: Boolean): YoutubeDLRequest {
         val req = YoutubeDLRequest(item.url)
         req.addOption("--no-playlist")
         req.addOption("--playlist-items", "1")
@@ -288,6 +358,7 @@ object Engine {
             req.addOption("--socket-timeout", "20")
         } else {
             req.addOption("--retries", "5")
+            req.addOption("--socket-timeout", "20")
         }
         if (item.hasSection) {
             val from = if (item.startSec >= 0) item.startSec else 0.0
@@ -300,9 +371,20 @@ object Engine {
             req.addOption("-x")
             req.addOption("--audio-format", "mp3")
             req.addOption("--audio-quality", "${abr}K")
+            if (extras && Prefs.bool(app, "embedCover")) {
+                req.addOption("--embed-thumbnail")
+                req.addOption("--convert-thumbnails", "jpg")
+                req.addOption("--embed-metadata")
+            }
         } else {
             req.addOption("-f", videoSelector(item.quality))
             req.addOption("--merge-output-format", "mp4")
+            if (extras && Prefs.bool(app, "subs")) {
+                req.addOption("--write-subs")
+                req.addOption("--write-auto-subs")
+                req.addOption("--sub-langs", "pt.*,en.*")
+                req.addOption("--embed-subs")
+            }
         }
         return req
     }
@@ -313,6 +395,25 @@ object Engine {
         try {
             item.status = "downloading"
             changed()
+            while (Prefs.bool(app, "wifiOnly") && !onWifi()) {
+                item.phase = "wifi"
+                changed()
+                if (item.cancelled) throw CancelledException()
+                Thread.sleep(3000)
+            }
+            var waitedNet = 0L
+            while (!NetState.online) {
+                if (item.cancelled) throw CancelledException()
+                if (waitedNet > 30 * 60_000L) throw IOException("Sem conexão por muito tempo.")
+                item.phase = "offline"
+                changed()
+                Thread.sleep(1000)
+                waitedNet += 1000
+            }
+            if (item.phase == "offline") {
+                item.phase = ""
+                changed()
+            }
             ready.await()
             initError?.let { throw IllegalStateException(it) }
             if (item.cancelled) throw CancelledException()
@@ -320,7 +421,7 @@ object Engine {
             val infoReq = YoutubeDLRequest(item.url)
             infoReq.addOption("--no-playlist")
             infoReq.addOption("--playlist-items", "1")
-            val info = YoutubeDL.getInstance().getInfo(infoReq)
+            val info = withNetRetry(item) { YoutubeDL.getInstance().getInfo(infoReq) }
             val title = info.title ?: item.id
             item.title = title
             item.thumbnail = info.thumbnail ?: ""
@@ -333,16 +434,18 @@ object Engine {
             while (true) {
                 attempt += 1
                 val fast = attempt == 1
-                item.processId = "${item.id}_$attempt"
-                val req = buildRequest(item, work, fast)
-                var lastPct = -1
                 try {
-                    YoutubeDL.getInstance().execute(req, item.processId) { progress, _, _ ->
-                        val pct = progress.toInt()
-                        if (progress >= 0f && pct != lastPct) {
-                            lastPct = pct
-                            item.progress = progress
-                            changed()
+                    withNetRetry(item) {
+                        item.processId = "${item.id}_${attempt}_${System.nanoTime()}"
+                        val req = buildRequest(item, work, fast, attempt == 1)
+                        var lastPct = -1
+                        YoutubeDL.getInstance().execute(req, item.processId) { progress, _, _ ->
+                            val pct = progress.toInt()
+                            if (progress >= 0f && pct != lastPct) {
+                                lastPct = pct
+                                item.progress = progress
+                                changed()
+                            }
                         }
                     }
                     break
@@ -398,8 +501,8 @@ object Engine {
             if (item.cancelled) {
                 item.status = "cancelled"
             } else {
-                item.status = "error"
                 item.error = friendly(e)
+                item.status = "error"
                 Metrics.record(app, "error", item.fmt, item.quality, item.host, 0L, item.error ?: "")
                 Notifier.failed(app, item)
             }

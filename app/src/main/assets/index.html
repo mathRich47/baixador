@@ -245,6 +245,11 @@ nav button.on { color: var(--accent2); }
       <h1>Cole os links,<br><span class="grad">baixe em lote.</span></h1>
       <p class="sub">Um link por linha. Os downloads rodam em fila e continuam com o app minimizado.</p>
 
+      <div id="netBanner" class="banner" style="border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.1)" hidden>
+        <span class="bi" style="color:var(--err)" data-ic="clock"></span>
+        <div class="bt"><b>Sem conexão com a internet</b><span style="white-space:normal">Os downloads continuam sozinhos quando a rede ou a VPN voltar.</span></div>
+      </div>
+
       <div id="updBanner" class="banner" hidden>
         <span class="bi" data-ic="download"></span>
         <div class="bt"><b>Nova versão disponível</b><span id="updBannerText"></span></div>
@@ -274,6 +279,8 @@ nav button.on { color: var(--accent2); }
 
       <div class="label">Qualidade</div>
       <div id="qChips" class="chips"></div>
+
+      <div class="opt" style="margin-top:20px"><span>Playlist inteira (até 50)</span><button id="swPlaylist" class="sw" type="button" role="switch" aria-checked="false" aria-label="Baixar playlist inteira"></button></div>
 
       <details class="trim" id="trimBox">
         <summary><span data-ic="scissors"></span>Cortar trecho (opcional)</summary>
@@ -324,6 +331,14 @@ nav button.on { color: var(--accent2); }
       </div>
 
       <div id="hMusic" hidden>
+        <div id="plBar" class="pills"></div>
+        <div id="plNewBox" class="row2" style="margin:0 0 14px" hidden>
+          <input id="plName" class="tin" maxlength="40" placeholder="Nome da playlist" autocomplete="off">
+          <button id="plCreate" class="btn2 main" type="button" style="flex:none;padding:0 18px">Criar</button>
+        </div>
+        <div id="plManage" class="row2" style="margin:0 0 14px" hidden>
+          <button id="plDelete" class="btn2" type="button">Excluir esta playlist</button>
+        </div>
         <div id="mActions" class="row2" style="margin:0 0 14px" hidden>
           <button id="mPlayAll" class="btn2 main" type="button"><span data-ic="play"></span>Tocar tudo</button>
           <button id="mShuffleAll" class="btn2" type="button"><span data-ic="shuffle"></span>Aleatório</button>
@@ -350,6 +365,7 @@ nav button.on { color: var(--accent2); }
           <div class="card pad">
             <input id="vPin" class="tin" style="width:100%" type="password" autocomplete="off" placeholder="Senha">
             <button id="vEnter" class="primary" type="button" style="margin-top:16px">Abrir</button>
+            <button id="vBio" class="btn2" type="button" style="margin-top:10px;width:100%" hidden>Usar biometria</button>
           </div>
         </div>
         <div id="vMain" hidden>
@@ -357,6 +373,7 @@ nav button.on { color: var(--accent2); }
             <b id="vCount"></b>
             <button id="vLock" class="link-btn" type="button">Bloquear</button>
           </div>
+          <div id="vBioRow" class="opt" style="margin-bottom:12px" hidden><span>Desbloquear com biometria</span><button id="vBioSw" class="sw" type="button" role="switch" aria-checked="false" aria-label="Desbloquear com biometria"></button></div>
           <div id="vList"></div>
           <div id="vEmpty2" class="empty" hidden>
             <span data-ic="lock"></span>
@@ -489,6 +506,13 @@ nav button.on { color: var(--accent2); }
 
       <div class="label">Espaço</div>
       <button id="cfgSpace" class="btn2" type="button" style="width:100%"><span data-ic="trash"></span>Liberar espaço</button>
+      <button id="cfgPrivacy" class="btn2" type="button" style="width:100%;margin-top:10px"><span data-ic="lock"></span>Privacidade</button>
+
+      <div class="label">Downloads</div>
+      <div class="opt"><span>Baixar só no Wi-Fi</span><button id="swWifi" class="sw" type="button" role="switch" aria-checked="false" aria-label="Baixar só no Wi-Fi"></button></div>
+      <div class="opt" style="margin-top:10px"><span>Incorporar capa e título no MP3</span><button id="swEmbed" class="sw" type="button" role="switch" aria-checked="false" aria-label="Incorporar capa no MP3"></button></div>
+      <div class="opt" style="margin-top:10px"><span>Baixar legendas no MP4 (pt e en)</span><button id="swSubs" class="sw" type="button" role="switch" aria-checked="false" aria-label="Baixar legendas"></button></div>
+      <p class="note" style="text-align:left">Capa no MP3 e legendas ficam desligadas por padrão. Se der erro com elas ligadas, o app tenta de novo sem elas.</p>
 
       <div class="label">Ao concluir</div>
       <div class="opt"><span>Abrir a pasta automaticamente</span><button id="swOpen" class="sw" type="button" role="switch" aria-checked="false" aria-label="Abrir a pasta automaticamente"></button></div>
@@ -499,7 +523,7 @@ nav button.on { color: var(--accent2); }
 
       <p class="note">O app envia apenas contagens anônimas de uso (sem links, nomes ou dados pessoais).</p>
       <div class="about">
-        <b>Baixador</b> · versão 8.0<br>
+        <b>Baixador</b> · versão 8.2<br>
         Criado por <b>Matheus Richard</b><br>
         <button id="mailBtn" class="link-btn" type="button">matheusrichard466@gmail.com</button>
       </div>
@@ -641,6 +665,10 @@ nav button.on { color: var(--accent2); }
     <button id="npNext" class="icon-btn" type="button" aria-label="Próxima"><span data-ic="next"></span></button>
     <button id="npRepeat" class="icon-btn" type="button" aria-label="Repetir"><span data-ic="repeat"></span></button>
   </div>
+  <div class="np-ctl" style="justify-content:center;gap:12px;margin-top:6px">
+    <button id="npSpeed" class="btn2" type="button" style="flex:none;padding:10px 20px;background:rgba(255,255,255,.14);color:#fff">1x</button>
+    <button id="npSleep" class="btn2" type="button" style="flex:none;padding:10px 20px;background:rgba(255,255,255,.14);color:#fff">Timer</button>
+  </div>
 </div>
 
 <div id="sheet" class="sheet" hidden>
@@ -669,6 +697,7 @@ nav button.on { color: var(--accent2); }
     copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     retry: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/>',
     play: '<polygon points="6 4 20 12 6 20 6 4"/>',
+    more: '<circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>',
     pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
     prev: '<polygon points="19 20 9 12 19 4 19 20"/><path d="M5 19V5"/>',
     next: '<polygon points="5 4 15 12 5 20 5 4"/><path d="M19 5v14"/>',
@@ -706,12 +735,13 @@ nav button.on { color: var(--accent2); }
     mp4: [["best", "Melhor"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"]],
     mp3: [["320", "320 kbps"], ["192", "192 kbps"], ["128", "128 kbps"]]
   };
-  const DEFAULTS = { theme: "dark", folderName: "", defaultFormat: "mp4", defaultQuality: "best", openFolder: false, waSplit: "30", waRatio: "keep", statusUri: "" };
+  const DEFAULTS = { embedCover: false, wifiOnly: false, subs: false, theme: "dark", folderName: "", defaultFormat: "mp4", defaultQuality: "best", openFolder: false, waSplit: "30", waRatio: "keep", statusUri: "" };
   let settings = Object.assign({}, DEFAULTS);
   let fmt = "mp4";
   const qual = { mp4: "best", mp3: "192" };
   let lastClip = "", pendingClip = "", tab = "dl", hsub = "videos", wsub = "prep", qTimer = null;
   let waSrc = null, waTimer = null, waTask = "", waUris = [];
+  let plAll = false, cutA = "", cutB = "";
 
   const ta = $("url");
 
@@ -812,17 +842,34 @@ nav button.on { color: var(--accent2); }
     else qLoop();
     return ids;
   }
+  function isPlaylistUrl(u) { return /[?&]list=/.test(u) || /\/playlist\b/.test(u); }
   function startQueue() {
     const urls = allUrls(ta.value);
     if (!urls.length) return;
     const a = parseTime($("tStart").value), b = parseTime($("tEnd").value);
     if (Number.isNaN(a) || Number.isNaN(b)) { $("fieldErr").textContent = "Tempo de corte inválido. Use MM:SS ou HH:MM:SS."; return; }
     if (a !== null && b !== null && b <= a) { $("fieldErr").textContent = "No corte, o fim precisa ser maior que o início."; return; }
-    const ids = enqueue(urls, fmt, qual[fmt], a === null ? "" : String(a), b === null ? "" : String(b));
-    if (!ids.length) return;
+    cutA = a === null ? "" : String(a);
+    cutB = b === null ? "" : String(b);
+    const lists = plAll ? urls.filter(isPlaylistUrl) : [];
+    const direct = urls.filter((u) => lists.indexOf(u) < 0);
+    let ids = [];
+    if (direct.length) ids = enqueue(direct, fmt, qual[fmt], cutA, cutB);
+    if (lists.length) {
+      toast("Lendo a playlist…");
+      lists.forEach((u) => call(() => Android.expandPlaylist(u)));
+    }
+    if (!ids.length && !lists.length) return;
     setUrl("");
-    toast(urls.length > 1 ? urls.length + " links adicionados à fila" : "Adicionado à fila");
+    if (direct.length) toast(direct.length > 1 ? direct.length + " links adicionados à fila" : "Adicionado à fila");
   }
+  window.onPlaylist = function (u, json) {
+    let list = [];
+    try { list = JSON.parse(json); } catch (e) { list = []; }
+    if (!list.length) { toast("Não foi possível ler a playlist."); return; }
+    const ids = enqueue(list, fmt, qual[fmt], cutA, cutB);
+    if (ids.length) toast(list.length + " vídeos da playlist adicionados à fila");
+  };
 
   /* ---------- fila ---------- */
   const qRows = new Map();
@@ -830,6 +877,8 @@ nav button.on { color: var(--accent2); }
     const cut = it.start >= 0 || it.end > 0 ? " · corte " + clock(it.start >= 0 ? it.start : 0) + "–" + (it.end > 0 ? clock(it.end) : "fim") : "";
     if (it.status === "waiting") return ["Aguardando na fila" + cut, ""];
     if (it.status === "downloading") {
+      if (it.phase === "offline") return ["Sem conexão. Retomando quando a rede voltar…" + cut, ""];
+      if (it.phase === "wifi") return ["Aguardando Wi-Fi…" + cut, ""];
       if (it.phase === "saving") return ["Salvando…", ""];
       if (it.phase === "download" && it.progress > 0) return ["Baixando… " + Math.round(Math.min(100, it.progress)) + "%" + cut, ""];
       return [(it.phase === "download" ? "Baixando…" : "Buscando informações…") + cut, ""];
@@ -1190,6 +1239,9 @@ nav button.on { color: var(--accent2); }
     document.querySelectorAll("#cfgFmt button").forEach((b) => b.classList.toggle("on", b.dataset.f === settings.defaultFormat));
     $("cfgFolder").textContent = settings.folderName ? settings.folderName : "Downloads (padrão do Android)";
     $("swOpen").setAttribute("aria-checked", settings.openFolder ? "true" : "false");
+    $("swWifi").setAttribute("aria-checked", settings.wifiOnly ? "true" : "false");
+    $("swEmbed").setAttribute("aria-checked", settings.embedCover ? "true" : "false");
+    $("swSubs").setAttribute("aria-checked", settings.subs ? "true" : "false");
     const box = $("cfgQ");
     box.textContent = "";
     const f = settings.defaultFormat === "mp3" ? "mp3" : "mp4";
@@ -1297,6 +1349,17 @@ nav button.on { color: var(--accent2); }
   }
   function renderMusic() {
     musicItems = viewFilter(call(() => JSON.parse(Android.musicList()), []));
+    renderPlBar();
+    if (plSel) {
+      const pl = plLoad().filter((p) => p.id === plSel)[0];
+      if (pl) {
+        const byId = {};
+        musicItems.forEach((x) => { byId[x.id] = x; });
+        musicItems = pl.ids.map((i) => byId[i]).filter(Boolean);
+      } else {
+        plSel = "";
+      }
+    }
     const list = $("mList");
     list.textContent = "";
     $("mEmpty").hidden = musicItems.length > 0;
@@ -1319,7 +1382,7 @@ nav button.on { color: var(--accent2); }
       const pb = iconBtn("play", "Tocar", () => playMusic(idx));
       pb.dataset.role = "pp";
       acts.appendChild(pb);
-      acts.appendChild(iconBtn("share", "Compartilhar", () => Android.share(it.uri, it.mime)));
+      acts.appendChild(iconBtn("more", "Mais opções", () => musicMenu(it)));
       row.append(th, info, acts);
       row.addEventListener("click", () => playMusic(idx));
       list.appendChild(row);
@@ -1368,6 +1431,8 @@ nav button.on { color: var(--accent2); }
     if (!npSeeking) $("npSeek").value = s.dur > 0 ? Math.round((s.pos / s.dur) * 1000) : 0;
     $("npShuffle").classList.toggle("act", !!s.shuffle);
     $("npRepeat").classList.toggle("act", !!s.repeat);
+    $("npSpeed").textContent = ((s.speed || 100) / 100).toString().replace(".", ",") + "x";
+    $("npSleep").textContent = s.sleepLeft > 0 ? "Timer " + Math.ceil(s.sleepLeft / 60000) + " min" : "Timer";
     if (npCoverId !== s.id) {
       npCoverId = s.id;
       $("npImg").hidden = true;
@@ -1421,6 +1486,9 @@ nav button.on { color: var(--accent2); }
     $("vSetup").hidden = s.hasPin;
     $("vLogin").hidden = !s.hasPin || s.unlocked;
     $("vMain").hidden = !s.unlocked;
+    $("vBio").hidden = !(s.hasPin && !s.unlocked && s.bio && s.bioAvail);
+    $("vBioRow").hidden = !(s.unlocked && s.bioAvail);
+    $("vBioSw").setAttribute("aria-checked", s.bio ? "true" : "false");
     if (!s.unlocked) return;
     const items = call(() => JSON.parse(Android.vaultList()), []);
     $("vCount").textContent = items.length + (items.length === 1 ? " arquivo" : " arquivos");
@@ -1460,6 +1528,9 @@ nav button.on { color: var(--accent2); }
       list.appendChild(row);
     });
   }
+  window.onVaultBio = function (ok) {
+    if (ok) { renderVault(); toast("Pasta aberta"); } else toast("Biometria cancelada.");
+  };
   window.onVaultResult = function (res) {
     toast(res === "ok" ? "Voltou para os downloads" : "Não foi possível restaurar o arquivo.");
     if (tab === "hist" && hsub === "vault") renderVault();
@@ -1509,6 +1580,73 @@ nav button.on { color: var(--accent2); }
     } catch (e) {
       if (manual) toast("Não foi possível verificar agora.");
     }
+  }
+
+  /* ---------- playlists, fila e menu da música ---------- */
+  let plSel = "";
+  function plLoad() { try { return JSON.parse(localStorage.getItem("playlists") || "[]"); } catch (e) { return []; } }
+  function plSave(list) { try { localStorage.setItem("playlists", JSON.stringify(list)); } catch (e) {} }
+  function renderPlBar() {
+    const bar = $("plBar");
+    bar.textContent = "";
+    const mk = (label, id) => {
+      const b = el("button", plSel === id ? "on" : "", label);
+      b.type = "button";
+      b.addEventListener("click", () => { plSel = id; renderMusic(); });
+      bar.appendChild(b);
+    };
+    mk("Todas", "");
+    plLoad().forEach((p) => mk(p.name, p.id));
+    const add = el("button", "", "+ Nova");
+    add.type = "button";
+    add.addEventListener("click", () => { $("plNewBox").hidden = !$("plNewBox").hidden; if (!$("plNewBox").hidden) $("plName").focus(); });
+    bar.appendChild(add);
+    $("plManage").hidden = !plSel;
+  }
+  function queueMusic(it, next) {
+    call(() => Android.musicEnqueue(it.id, it.uri, it.title || it.filename, next));
+    toast(next ? "Toca a seguir" : "Adicionada à fila");
+    setTimeout(pollMusic, 300);
+  }
+  function pickPlaylist(it) {
+    const pls = plLoad();
+    if (!pls.length) { toast("Crie uma playlist primeiro (botão + Nova)."); return; }
+    const btns = pls.map((p) => [p.name, "", () => {
+      if (p.ids.indexOf(it.id) < 0) { p.ids.push(it.id); plSave(pls); }
+      toast("Adicionada a " + p.name);
+    }]);
+    btns.push(["Cancelar", "", null]);
+    sheet("Adicionar à playlist", it.title || it.filename, btns);
+  }
+  function moveMusicToVault(it) {
+    const st = vState();
+    if (!st.hasPin) { toast("Crie a senha em Histórico > Privada primeiro."); return; }
+    if (!st.unlocked) { toast("Abra a pasta privada primeiro (Histórico > Privada)."); return; }
+    toast("Movendo…");
+    call(() => Android.vaultMoveAsync(it.id));
+  }
+  window.onVaultMove = function (res) {
+    toast(res === "ok" ? "Movido para a pasta privada" : res === "orig_kept" ? "Não foi possível remover o original. Nada foi movido." : "Não foi possível mover.");
+    if (tab === "hist" && hsub === "music") renderMusic();
+  };
+  function musicMenu(it) {
+    const btns = [
+      ["Tocar a seguir", "", () => queueMusic(it, true)],
+      ["Adicionar à fila", "", () => queueMusic(it, false)],
+      ["Adicionar à playlist", "", () => pickPlaylist(it)]
+    ];
+    if (plSel) {
+      btns.push(["Remover desta playlist", "", () => {
+        const pls = plLoad();
+        pls.forEach((p) => { if (p.id === plSel) p.ids = p.ids.filter((i) => i !== it.id); });
+        plSave(pls);
+        renderMusic();
+      }]);
+    }
+    btns.push(["Mover para a pasta privada", "", () => moveMusicToVault(it)]);
+    btns.push(["Compartilhar", "", () => call(() => Android.share(it.uri, it.mime))]);
+    btns.push(["Cancelar", "", null]);
+    sheet(it.title || it.filename, "", btns);
   }
 
   /* ---------- liberar espaço ---------- */
@@ -1660,6 +1798,13 @@ nav button.on { color: var(--accent2); }
   qual[fmt] = okQ ? settings.defaultQuality : QUALS[fmt][0][0];
   fillIcons(document);
   setFormat(fmt);
+  (function netLoop() {
+    if (hasBridge && document.visibilityState === "visible") {
+      const st = call(() => JSON.parse(Android.netState()), null);
+      if (st) $("netBanner").hidden = st.online;
+    }
+    setTimeout(netLoop, 2000);
+  })();
   setTimeout(() => {
     let last = 0;
     try { last = parseInt(localStorage.getItem("updLast") || "0", 10); } catch (e) {}
@@ -1822,6 +1967,56 @@ nav button.on { color: var(--accent2); }
       }],
       ["Cancelar", "", null]
     ]);
+  });
+  $("swPlaylist").addEventListener("click", () => {
+    plAll = !plAll;
+    $("swPlaylist").setAttribute("aria-checked", plAll ? "true" : "false");
+    toast(plAll ? "Links de playlist serão baixados por inteiro (até 50)." : "Links de playlist baixam só o vídeo indicado.");
+  });
+  $("swWifi").addEventListener("click", () => { saveSettings({ wifiOnly: !settings.wifiOnly }); renderSettings(); });
+  $("swEmbed").addEventListener("click", () => { saveSettings({ embedCover: !settings.embedCover }); renderSettings(); });
+  $("swSubs").addEventListener("click", () => { saveSettings({ subs: !settings.subs }); renderSettings(); });
+  $("plCreate").addEventListener("click", () => {
+    const name = $("plName").value.trim();
+    if (!name) { toast("Digite um nome."); return; }
+    const pls = plLoad();
+    const id = "p" + Date.now();
+    pls.push({ id: id, name: name, ids: [] });
+    plSave(pls);
+    $("plName").value = "";
+    $("plNewBox").hidden = true;
+    plSel = id;
+    renderMusic();
+    toast("Playlist criada. Use ⋯ em uma música para adicionar.");
+  });
+  $("plDelete").addEventListener("click", () => {
+    sheet("Excluir playlist", "As músicas não são apagadas, só a lista.", [
+      ["Excluir playlist", "danger", () => { plSave(plLoad().filter((p) => p.id !== plSel)); plSel = ""; renderMusic(); }],
+      ["Cancelar", "", null]
+    ]);
+  });
+  $("npSpeed").addEventListener("click", () => {
+    const steps = [75, 100, 125, 150, 200];
+    const cur = musicSt.speed || 100;
+    const next = steps[(steps.indexOf(cur) + 1) % steps.length] || 100;
+    call(() => Android.musicSpeed(next));
+    setTimeout(pollMusic, 150);
+  });
+  $("npSleep").addEventListener("click", () => {
+    const set = (m) => { call(() => Android.musicSleep(m)); toast(m ? "A música pausa em " + m + " min" : "Timer desligado"); setTimeout(pollMusic, 150); };
+    sheet("Timer para dormir", "A música pausa sozinha depois do tempo escolhido.", [
+      ["15 minutos", "", () => set(15)], ["30 minutos", "", () => set(30)], ["60 minutos", "", () => set(60)],
+      ["Desligar timer", "", () => set(0)], ["Cancelar", "", null]
+    ]);
+  });
+  $("vBio").addEventListener("click", () => call(() => Android.vaultBio()));
+  $("vBioSw").addEventListener("click", () => {
+    const st = vState();
+    call(() => Android.vaultSetBio(!st.bio));
+    renderVault();
+  });
+  $("cfgPrivacy").addEventListener("click", () => {
+    sheet("Privacidade", "O Baixador guarda seu histórico, capas, playlists e a pasta privada apenas neste aparelho. Os arquivos baixados ficam na pasta que você escolhe. O app não pede conta nem coleta dados pessoais. Se o dono ativou as estatísticas, o app envia contagens anônimas (um código aleatório da instalação, o tipo de ação, o formato e o domínio do site, sem links, títulos ou nomes). A senha da pasta privada e a do painel ficam só aqui, e quem esquecer não consegue recuperar.", [["Entendi", "", null]]);
   });
   $("mailBtn").addEventListener("click", () => call(() => Android.mail("matheusrichard466@gmail.com")));
   $("sheetBg").addEventListener("click", () => { $("sheet").hidden = true; });

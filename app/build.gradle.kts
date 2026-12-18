@@ -14,8 +14,8 @@ android {
         applicationId = "app.baixador"
         minSdk = 29
         targetSdk = 34
-        versionCode = if (runNumber != null) 100 + runNumber else 13
-        versionName = "8.0"
+        versionCode = if (runNumber != null) 100 + runNumber else 15
+        versionName = "8.2"
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }

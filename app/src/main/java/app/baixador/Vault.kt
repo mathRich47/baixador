@@ -79,6 +79,16 @@ object Vault {
         unlocked = false
     }
 
+    fun bioEnabled(ctx: Context): Boolean = readGate(ctx).optBoolean("bio")
+
+    fun setBio(ctx: Context, on: Boolean): Boolean {
+        if (!unlocked) return false
+        val o = readGate(ctx)
+        o.put("bio", on)
+        gateFile(ctx).writeText(o.toString())
+        return true
+    }
+
     fun list(ctx: Context): JSONArray {
         val out = JSONArray()
         if (!unlocked) return out

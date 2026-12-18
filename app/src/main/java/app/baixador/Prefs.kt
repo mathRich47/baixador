@@ -19,6 +19,9 @@ object Prefs {
         .put("waSplit", "30")
         .put("waRatio", "keep")
         .put("statusUri", "")
+        .put("embedCover", false)
+        .put("wifiOnly", false)
+        .put("subs", false)
 
     fun read(ctx: Context): JSONObject = synchronized(lock) {
         val out = defaults()

@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -25,9 +26,10 @@ object AudioPlayer {
 
     private val main = Handler(Looper.getMainLooper())
     private var player: ExoPlayer? = null
-    private var titles: List<String> = emptyList()
-    private var ids: List<String> = emptyList()
+    private var titles: MutableList<String> = ArrayList()
+    private var ids: MutableList<String> = ArrayList()
     private var resumeAfterVideo = false
+    private var sleepAt = 0L
 
     @Volatile
     private var snapshot: String = "{\"active\":false}"
@@ -43,6 +45,12 @@ object AudioPlayer {
             publish()
             if (player?.isPlaying == true) main.postDelayed(this, 400)
         }
+    }
+
+    private val sleepRunnable = Runnable {
+        player?.pause()
+        sleepAt = 0L
+        publish()
     }
 
     private fun ensure(ctx: Context): ExoPlayer {
@@ -80,6 +88,7 @@ object AudioPlayer {
         val idx = p.currentMediaItemIndex
         val dur = p.duration
         playingNow = p.isPlaying
+        val sleepLeft = if (sleepAt > 0) maxOf(0L, sleepAt - SystemClock.elapsedRealtime()) else 0L
         snapshot = JSONObject()
             .put("active", true)
             .put("index", idx)
@@ -91,6 +100,8 @@ object AudioPlayer {
             .put("shuffle", p.shuffleModeEnabled)
             .put("repeat", p.repeatMode == Player.REPEAT_MODE_ALL)
             .put("count", p.mediaItemCount)
+            .put("speed", Math.round(p.playbackParameters.speed * 100))
+            .put("sleepLeft", sleepLeft)
             .toString()
     }
 
@@ -138,6 +149,48 @@ object AudioPlayer {
             p.playWhenReady = true
             publish()
             PlaybackService.start(app)
+        }
+    }
+
+    fun enqueue(ctx: Context, id: String, uri: String, title: String, next: Boolean) {
+        val app = ctx.applicationContext
+        main.post {
+            val p = ensure(app)
+            if (p.mediaItemCount == 0) {
+                titles = arrayListOf(title)
+                ids = arrayListOf(id)
+                p.setMediaItem(MediaItem.fromUri(Uri.parse(uri)))
+                p.prepare()
+                p.playWhenReady = true
+                publish()
+                PlaybackService.start(app)
+            } else {
+                val idx = if (next) p.currentMediaItemIndex + 1 else p.mediaItemCount
+                p.addMediaItem(idx, MediaItem.fromUri(Uri.parse(uri)))
+                titles.add(idx, title)
+                ids.add(idx, id)
+                publish()
+            }
+        }
+    }
+
+    fun speed(pct: Int) {
+        main.post {
+            player?.setPlaybackSpeed(pct.coerceIn(50, 200) / 100f)
+            publish()
+        }
+    }
+
+    fun sleep(minutes: Int) {
+        main.post {
+            main.removeCallbacks(sleepRunnable)
+            if (minutes > 0) {
+                sleepAt = SystemClock.elapsedRealtime() + minutes * 60_000L
+                main.postDelayed(sleepRunnable, minutes * 60_000L)
+            } else {
+                sleepAt = 0L
+            }
+            publish()
         }
     }
 
@@ -228,6 +281,8 @@ object AudioPlayer {
 
     fun stop() {
         main.post {
+            main.removeCallbacks(sleepRunnable)
+            sleepAt = 0L
             player?.stop()
             player?.clearMediaItems()
             publish()
@@ -238,6 +293,7 @@ object AudioPlayer {
     fun release() {
         main.post {
             main.removeCallbacks(ticker)
+            main.removeCallbacks(sleepRunnable)
             player?.release()
             player = null
             publish()

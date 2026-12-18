@@ -30,7 +30,7 @@ object Stats {
                     .put("format", format)
                     .put("quality", quality)
                     .put("host", host)
-                    .put("v", "8.0")
+                    .put("v", "8.2")
                     .toString()
                 val conn = URL(endpoint).openConnection() as HttpURLConnection
                 conn.requestMethod = "POST"
